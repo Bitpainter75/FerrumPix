@@ -1541,6 +1541,9 @@ Namespace Views
                     Return
                 End If
 
+                ' Ebenso hinter jeder anderen sichtbaren Ladeanzeige.
+                If SwallowsKeyWhileBusy(vm, e) Then Return
+
                 If vm.IsDialogOpen Then
                     ' Anpassungen verwalten: ESC schliesst erst eine offene Bearbeitung oder
                     ' Rueckfrage in einer Zeile, EINGABE uebernimmt den Namen im Feld, F2 und ENTF

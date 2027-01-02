@@ -60,6 +60,31 @@ Namespace Views
             focusables(nextIndex).Focus()
         End Sub
 
+        ''' <summary>Solange die Ladeanzeige zu sehen ist, wirkt keine Taste; ESC bricht ab, wo die Anzeige
+        ''' das X dafuer hat. Gefragt wird ihr sichtbarer Zustand selbst, eine eigene Sperre koennte nach
+        ''' einem Fehler stehen bleiben. Ein Dialog liegt davor und behaelt seine Tasten. Die
+        ''' Wiederholungen eines hier begonnenen Drucks gelten auch nach dem Ende nicht.</summary>
+        Private Function SwallowsKeyWhileBusy(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
+            If Not IsBusyOverlayInFront(vm) Then Return False
+            Select Case e.Key
+                Case Key.Escape
+                    _escapePressUsed = True
+                    If vm.CanCancelBusyOverlay Then vm.RequestBusyOverlayCancel()
+                Case Key.Delete
+                    _deleteKeyHeld = True
+                    _deleteReleasedTick = 0
+                    _deleteHoldRemovesDraftPoints = False
+                Case Else
+                    RememberMarkKey(e.Key)
+            End Select
+            e.Handled = True
+            Return True
+        End Function
+
+        Private Shared Function IsBusyOverlayInFront(vm As MainWindowViewModel) As Boolean
+            Return vm.ShowsDocumentOpen AndAlso Not vm.IsDialogOpen AndAlso Not vm.IsPrintDialogOpen
+        End Function
+
         ''' <summary>Die Dialoge, die in einer Ansicht liegen statt im Fenster: Collage und Stichwoerter
         ''' verwalten in der Galerie, Neues Bild im Editor. ESC schliesst wie Abbrechen, TAB bleibt im Dialog, alles andere
         ''' bekommt nur ein Element des Dialogs. True heisst: hier ist Schluss.</summary>

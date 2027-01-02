@@ -79,6 +79,9 @@
   and the rating keys changed them out of sight. Now switching to the map or closing its filmstrip clears the selection,
   and only pictures in the filmstrip can be selected there. Coming back, the grid is scrolled to where you left it.
 
+- **No shortcuts behind the loading display.** While it was shown, for example during a longer batch, keys still worked on
+  the pictures behind it. Now they do nothing until it is gone; ESC still cancels where the display offers it.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.

@@ -20,6 +20,7 @@ Namespace Views
         Private Shared ReadOnly LockedEnterTarget As New Object()
         Private Shared ReadOnly PrintEnterTarget As New Object()
         Private Shared ReadOnly NewDocumentEnterTarget As New Object()
+        Private Shared ReadOnly BusyEnterTarget As New Object()
 
         Private _enterKeyHeld As Boolean
         ''' Wann ENTER losgelassen wurde, 0 solange es unten ist.
@@ -49,6 +50,7 @@ Namespace Views
             If vm.IsAppLocked Then Return LockedEnterTarget
             If vm.IsDialogOpen Then Return vm.OpenDialogToken
             If vm.IsPrintDialogOpen Then Return PrintEnterTarget
+            If IsBusyOverlayInFront(vm) Then Return BusyEnterTarget
             If vm.CurrentMode = AppMode.Editor AndAlso vm.Editor IsNot Nothing AndAlso
                vm.Editor.IsNewDocumentDialogOpen Then Return NewDocumentEnterTarget
             Return Nothing
