@@ -182,3 +182,6 @@
 
 - **Dragging an adjustment layer next to another puts it there.** Dropped next to a layer outside its group, it now leaves
   the group, and dropped next to a layer inside a group, it joins it, as with objects.
+
+- **Forward and backward pass a group as a whole.** A layer next to a group did not move at all. Now it goes past the group
+  in one step. Inside a group, a layer stays in its group.

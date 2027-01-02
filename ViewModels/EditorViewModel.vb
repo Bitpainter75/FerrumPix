@@ -34444,8 +34444,15 @@ Namespace ViewModels
                 Return
             End If
             If _selectedAnnotationIndex < 0 OrElse _selectedAnnotationIndex >= _annotations.Count Then Return
-            Dim target = _selectedAnnotationIndex + If(direction >= 0, 1, -1)
+            Dim up = direction >= 0
+            Dim target = _selectedAnnotationIndex + If(up, 1, -1)
             If target < 0 OrElse target >= _annotations.Count Then Return
+            Dim neighborGroupId = ""
+            If Not CanStepPast(_annotations(_selectedAnnotationIndex).GroupId, _annotations(target).GroupId, neighborGroupId) Then Return
+            If neighborGroupId <> "" Then
+                Dim members = AnnotationsInGroupTree(neighborGroupId)
+                target = _annotations.IndexOf(If(up, members.Last(), members.First()))
+            End If
             CommitObjectAdjustModeToModel()
             PushUndo(LocalizationService.T("Ebene verschoben"))
             Dim item = _annotations(_selectedAnnotationIndex)
@@ -34457,26 +34464,56 @@ Namespace ViewModels
             RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(item))
         End Sub
 
+        ''' <summary>Darf eine Ebene beim Verschieben um eine Stufe an ihrer Nachbarin vorbei? Aus ihrer
+        ''' eigenen Gruppe fuehrt der Schritt nie hinaus. Liegt die Nachbarin in einer Gruppe, in der die
+        ''' Ebene nicht ist, geht es an dieser Gruppe als Ganzes vorbei
+        ''' (<paramref name="neighborGroupId"/>); dazwischen risse sie auseinander.</summary>
+        Private Function CanStepPast(ownGroupId As String, otherGroupId As String, ByRef neighborGroupId As String) As Boolean
+            neighborGroupId = ""
+            Dim ownLevel = AnnotationGroupChain(ownGroupId).Count
+            Dim chain = AnnotationGroupChain(otherGroupId)
+            If ownLevel > 0 AndAlso Not chain.Any(Function(g) String.Equals(g.Id, ownGroupId, StringComparison.Ordinal)) Then Return False
+            If chain.Count > ownLevel Then neighborGroupId = chain(ownLevel).Id
+            Return True
+        End Function
+
         Private Sub MoveSelectedAdjustmentLayer(direction As Integer)
-            Dim index = _maskedAdjustmentLayers.FindIndex(Function(l) l IsNot Nothing AndAlso l.Id = _selectedMaskedAdjustmentLayerId)
-            If index < 0 Then Return
-            Dim target = index + If(direction >= 0, 1, -1)
-            If target < 0 OrElse target >= _maskedAdjustmentLayers.Count Then Return
+            Dim up = direction >= 0
+            Dim item = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = _selectedMaskedAdjustmentLayerId)
+            Dim neighbor = AdjustmentLayerToStepPast(item, up)
+            If neighbor Is Nothing Then Return
+            Dim itemId = item.Id, neighborId = neighbor.Id
             CommitSelectionAdjustModeToModel()
             If _hasActiveSelection Then ClearSelection(captureUndo:=False)
-            index = _maskedAdjustmentLayers.FindIndex(Function(l) l IsNot Nothing AndAlso l.Id = _selectedMaskedAdjustmentLayerId)
-            target = index + If(direction >= 0, 1, -1)
-            If index < 0 OrElse target < 0 OrElse target >= _maskedAdjustmentLayers.Count Then Return
+            item = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = itemId)
+            neighbor = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = neighborId)
+            If item Is Nothing OrElse neighbor Is Nothing Then Return
             PushUndo(LocalizationService.T("Ebene verschoben"))
-            Dim item = _maskedAdjustmentLayers(index)
-            _maskedAdjustmentLayers.RemoveAt(index)
-            _maskedAdjustmentLayers.Insert(target, item)
+            _maskedAdjustmentLayers.Remove(item)
+            _maskedAdjustmentLayers.Insert(_maskedAdjustmentLayers.IndexOf(neighbor) + If(up, 1, 0), item)
+            _selectedMaskedAdjustmentLayerId = itemId
             RebuildLayerRows()
             RefreshSelectionAdjustMode()
             _hasChanges = True
             RaiseResetButtonStateChanged()
             SchedulePreviewUpdate()
         End Sub
+
+        ''' <summary>Die Korrekturebene, an der es um eine Stufe vorbeigeht: die naechste an derselben
+        ''' Stelle des Objektstapels, bei einer Gruppe deren aeusserste. Nothing, wenn es dort nicht
+        ''' weitergeht.</summary>
+        Private Function AdjustmentLayerToStepPast(item As MaskedAdjustmentLayer, up As Boolean) As MaskedAdjustmentLayer
+            If item Is Nothing Then Return Nothing
+            Dim peers = _maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing AndAlso
+                String.Equals(If(l.StackAboveAnnotationId, ""), If(item.StackAboveAnnotationId, ""), StringComparison.Ordinal)).ToList()
+            Dim index = peers.IndexOf(item) + If(up, 1, -1)
+            If index < 0 OrElse index >= peers.Count Then Return Nothing
+            Dim neighborGroupId = ""
+            If Not CanStepPast(item.GroupId, peers(index).GroupId, neighborGroupId) Then Return Nothing
+            If neighborGroupId = "" Then Return peers(index)
+            Dim members = peers.Where(Function(l) IsGroupInside(l.GroupId, neighborGroupId)).ToList()
+            Return If(up, members.Last(), members.First())
+        End Function
 
         ''' <summary>Schiebt die Auswahl um ganze BILDPIXEL (Pfeiltasten; Umschalt = groesserer
         ''' Schritt). Vorher wanderte je Tastendruck ein PROZENT der Bildbreite - auf einem grossen
