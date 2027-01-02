@@ -119,6 +119,7 @@ Namespace Views
             InstallAppLockHooks()
             InstallDeleteKeyHooks()
             InstallEnterKeyHooks()
+            InstallMarkKeyHooks()
             WireWindowChrome()
         End Sub
 
@@ -1520,6 +1521,9 @@ Namespace Views
                 If HandleLockShortcut(vm, e) Then Return
                 ' Vor jedem anderen Zweig: eine gehaltene ENTF-Taste loescht nur einmal.
                 If SwallowsHeldDelete(vm, e) Then Return
+                ' Ebenso eine gehaltene Taste fuer Verwerfen, Sterne, Etikett und Favorit: sie gilt
+                ' einmal (MainWindowMarkKey.vb).
+                If SwallowsHeldMark(e) Then Return
 
                 ' Waehrend ein Modell geladen oder ein Download abgebrochen wird, erreicht KEINE Taste
                 ' die Ansichten: hinter der Anzeige startete sonst STRG+R einen zweiten Ablauf, und X
@@ -1734,6 +1738,7 @@ Namespace Views
                 If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) AndAlso
                    (e.KeyModifiers = KeyModifiers.None OrElse e.KeyModifiers = KeyModifiers.Shift) Then
+                    RememberMarkKey(e.Key)
                     If e.KeyModifiers = KeyModifiers.Shift Then
                         vm.Gallery?.RejectRestOfStackCommand.Execute(Nothing)
                     Else
@@ -1826,6 +1831,7 @@ Namespace Views
                 End If
 
                 If TryHandleRatingShortcut(vm, e) Then
+                    RememberMarkKey(e.Key)
                     e.Handled = True
                     Return
                 End If

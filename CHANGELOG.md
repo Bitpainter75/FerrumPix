@@ -31,6 +31,9 @@
 - **The dashed ring of the clone stamp disappears with the tool.** It stayed on the picture after you switched to another
   tool, and even came back in the editor with the next picture. The source point now belongs to its picture only.
 
+- **Holding a rating key counts once.** Keeping X, a star, color label or favorite key pressed a little too long switched
+  the mark on and off several times. Now it is set once, and only pressing the key again takes it back.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.
