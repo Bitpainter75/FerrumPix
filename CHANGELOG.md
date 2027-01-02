@@ -118,3 +118,7 @@
 
 - **Extension sliders act on a selected layer right away.** Moving a slider of an extension while an object was selected
   did not change the object on the canvas until you left the tool.
+
+- **A slider changes only its own value on several objects.** With several objects or a group selected, moving one slider
+  gave all of them every adjustment of the last selected object. Now they all get the value you moved and keep the rest.
+  Presets, filters, the *Auto* button and reset still apply as a whole.

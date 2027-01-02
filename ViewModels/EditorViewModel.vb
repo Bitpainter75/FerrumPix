@@ -2561,6 +2561,10 @@ Namespace ViewModels
         End Sub
 
         Private Sub ApplyExclusiveFilterPreset(preset As String)
+            SetWholeObjectSet(Sub() ApplyExclusiveFilterPresetToSliders(preset))
+        End Sub
+
+        Private Sub ApplyExclusiveFilterPresetToSliders(preset As String)
             Dim normalized = If(String.IsNullOrWhiteSpace(preset), "Keine", preset)
             ResetFilterInternal()
 
@@ -2589,6 +2593,10 @@ Namespace ViewModels
         ''' der Ton- und Farbregler; der Stärkeregler gibt die stehenden weiter.
         Private Sub ApplyBuiltInLook(id As String, Optional strengthPercent As Double? = Nothing,
                                      Optional keepToneVersions As Boolean = False)
+            SetWholeObjectSet(Sub() ApplyBuiltInLookToSliders(id, strengthPercent, keepToneVersions))
+        End Sub
+
+        Private Sub ApplyBuiltInLookToSliders(id As String, strengthPercent As Double?, keepToneVersions As Boolean)
             Dim normalizedStrength = Math.Max(0, Math.Min(100, If(strengthPercent.HasValue, strengthPercent.Value, StartFilterStrength(id))))
             Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength)
             If look Is Nothing Then Return
@@ -2894,15 +2902,17 @@ Namespace ViewModels
             ' neun Setter dürfen nicht jeder noch einen eigenen Schritt anlegen.
             _suppressUndoCapture = True
             Try
-                Exposure = measured.Exposure
-                Contrast = measured.Contrast
-                Highlights = measured.Highlights
-                ShadowsLevel = measured.ShadowsLevel
-                Whites = measured.Whites
-                Blacks = measured.Blacks
-                Vibrance = measured.Vibrance
-                SetMeasuredWhiteBalance(measured)
-                ShowWhiteBalanceName()
+                SetWholeObjectSet(Sub()
+                                      Exposure = measured.Exposure
+                                      Contrast = measured.Contrast
+                                      Highlights = measured.Highlights
+                                      ShadowsLevel = measured.ShadowsLevel
+                                      Whites = measured.Whites
+                                      Blacks = measured.Blacks
+                                      Vibrance = measured.Vibrance
+                                      SetMeasuredWhiteBalance(measured)
+                                      ShowWhiteBalanceName()
+                                  End Sub)
             Finally
                 _suppressUndoCapture = False
             End Try
@@ -28277,14 +28287,12 @@ Namespace ViewModels
             If IsObjectAdjustModeActive() Then
                 Dim objectValues = adj.ExtractPixelAdjustments()
                 ' Die Regler beschreiben die ganze Auswahl: bei einer Mehrfachauswahl bekommt JEDES
-                ' markierte Objekt dieselben Werte, nicht nur der Anker. Ohne Reglerbewegung behaelt
-                ' jedes seine eigenen (ObjectAdjustSlidersMoved).
+                ' markierte Objekt den bewegten Wert, nicht nur der Anker (ObjectAdjustmentsAfterMove).
                 If ObjectAdjustSlidersMoved(objectValues) Then
-                    Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
+                    Dim moved = MovedObjectAdjustUnits(objectValues)
                     For Each i In ObjectAdjustTargetIndices()
                         If i >= 0 AndAlso i < adj.Annotations.Count Then
-                            adj.Annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()),
-                                                                                 adj.Annotations(i).Adjustments)
+                            adj.Annotations(i).Adjustments = ObjectAdjustmentsAfterMove(adj.Annotations(i), i = _objectAdjustIndex, objectValues, moved)
                         End If
                     Next
                 End If
@@ -34593,14 +34601,30 @@ Namespace ViewModels
         ''' was davon abweicht, hat jemand bewegt.</summary>
         Private _objectAdjustStart As ImageAdjustments
 
-        ''' <summary>Nur waehrend eines Vergleichs: die Reglerwerte davor und die Anpassungen, die jedes
-        ''' Zielobjekt davor trug, nach Kennung.</summary>
+        ''' <summary>Nur waehrend eines Vergleichs: die Reglerwerte davor und die Anpassungen, die der Anker
+        ''' davor trug.</summary>
         Private _objectCompareStart As ImageAdjustments
-        Private ReadOnly _objectCompareOwn As New Dictionary(Of String, ImageAdjustments)(StringComparer.Ordinal)
+        Private _objectCompareOwn As ImageAdjustments
 
         ''' <summary>Schaltet gerade ein Vergleich (Gruppe oder Kurve) Reglerwerte um? Der am einzelnen
         ''' Regler meldet sich selbst (RoundSlider.IsSwitchingCompare).</summary>
         Private _switchingAdjustmentCompare As Boolean
+
+        ''' <summary>Was jedes weitere Ziel vor dem ersten Zug trug, nach Kennung. Daran haengt, in welcher
+        ''' Fassung seine Regler rechnen (MovedAdjustments.SettleVersions).</summary>
+        Private ReadOnly _objectAdjustOwn As New Dictionary(Of String, ImageAdjustments)(StringComparer.Ordinal)
+
+        ''' <summary>Die Werte, die ein Vergleich am Anker und an den weiteren Zielen ausgeblendet hat, je
+        ''' Einheit bewegter Felder. Kommt der Wert des Ankers zurueck, bekommt jedes Ziel seinen eigenen.</summary>
+        Private NotInheritable Class ComparedUnit
+            Public Anchor As Object()
+            Public ReadOnly Own As New Dictionary(Of String, Object())(StringComparer.Ordinal)
+        End Class
+        Private ReadOnly _objectComparedUnits As New Dictionary(Of String, ComparedUnit)(StringComparer.Ordinal)
+
+        ''' <summary>Setzt gerade eine Aktion den ganzen Satz (Preset, Filter, LUT, Automatik)? Dann bekommen
+        ''' ihn alle Ziele, nicht nur die Regler, die sich am Anker bewegen.</summary>
+        Private _objectAdjustWholeSet As Boolean
 
         Private Sub RememberObjectAdjustStart()
             ForgetObjectAdjustStart()
@@ -34609,12 +34633,14 @@ Namespace ViewModels
 
         Private Sub ForgetObjectAdjustStart()
             _objectAdjustStart = Nothing
+            _objectAdjustOwn.Clear()
+            _objectComparedUnits.Clear()
             ForgetObjectCompareStart()
         End Sub
 
         Private Sub ForgetObjectCompareStart()
             _objectCompareStart = Nothing
-            _objectCompareOwn.Clear()
+            _objectCompareOwn = Nothing
         End Sub
 
         ''' <summary>Hat jemand einen Regler bewegt, seit das Ziel geladen oder zuletzt geschrieben wurde?
@@ -34626,12 +34652,99 @@ Namespace ViewModels
             Return _objectAdjustStart Is Nothing OrElse Not SameObjectAdjustments(_objectAdjustStart, objectValues)
         End Function
 
-        ''' <summary>Schreibt bewegte Reglerwerte in ALLE Ziele, nicht nur in den Anker. Der eine Weg ins
-        ''' Dokument, live beim Ziehen wie beim Abschluss; ohne Bewegung geschieht nichts.
+        ''' <summary>Was seit dem Laden oder dem letzten Schreiben bewegt wurde. Nothing heisst: der ganze Satz
+        ''' der Regler gilt fuer alle Ziele.</summary>
+        Private Function MovedObjectAdjustUnits(objectValues As ImageAdjustments) As List(Of String())
+            If _objectAdjustWholeSet OrElse _objectAdjustStart Is Nothing Then Return Nothing
+            Return MovedAdjustments.UnitsBetween(_objectAdjustStart, objectValues)
+        End Function
+
+        ''' <summary>Die Anpassungen eines Ziels nach einem Zug. Der Anker traegt genau, was die Regler zeigen.
+        ''' JEDES WEITERE ZIEL bekommt nur, was bewegt wurde, und behaelt seine uebrigen Anpassungen samt
+        ''' ihren Fassungen. Aendert nichts am Merkstand: derselbe Weg fuer das Dokument, die Vorschau, den
+        ''' Verlauf und das Speichern.</summary>
+        Private Function ObjectAdjustmentsAfterMove(target As ImageAnnotation, isAnchor As Boolean, objectValues As ImageAdjustments,
+                                                    moved As List(Of String())) As ImageAdjustments
+            Dim previous = target.Adjustments
+            If isAnchor OrElse moved Is Nothing Then
+                ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge spätere
+                ' Änderungen an einem von ihnen durch alle anderen mit.
+                Return WithForeignFieldsOf(If(objectValues.HasPixelAdjustments(), objectValues.Clone(), Nothing), previous)
+            End If
+            Dim result = If(previous?.Clone(), New ImageAdjustments())
+            Dim comparing = IsSwitchingObjectCompare()
+            For Each unit In moved
+                Dim compared As ComparedUnit = Nothing
+                Dim own As Object() = Nothing
+                If comparing AndAlso _objectComparedUnits.TryGetValue(unit(0), compared) AndAlso
+                   compared.Anchor.SequenceEqual(MovedAdjustments.ValuesOf(objectValues, unit)) AndAlso
+                   compared.Own.TryGetValue(target.Id, own) Then
+                    MovedAdjustments.SetValues(result, unit, own)
+                Else
+                    MovedAdjustments.Apply(result, unit, _objectAdjustStart, objectValues)
+                End If
+            Next
+            If MovedAdjustments.SameValues(result, previous) Then Return previous
+            Dim before As ImageAdjustments = Nothing
+            If Not _objectAdjustOwn.TryGetValue(target.Id, before) Then before = previous
+            ' Wieder beim Stand vor dem ersten Zug: genau der, auch in seinen Fassungen.
+            If MovedAdjustments.SameValues(result, before) Then Return before?.Clone()
+            MovedAdjustments.SettleVersions(result, before)
+            Return WithForeignFieldsOf(If(result.HasPixelAdjustments(), result, Nothing), previous)
+        End Function
+
+        ''' Schaltet gerade ein Vergleich um (am Regler, an der Kurve oder an der Gruppe)?
+        Private Function IsSwitchingObjectCompare() As Boolean
+            Return _switchingAdjustmentCompare OrElse RoundSlider.IsSwitchingCompare
+        End Function
+
+        ''' <summary>Merkt sich vor dem Schreiben, was die weiteren Ziele tragen: einmal ihren Stand vor dem
+        ''' ersten Zug und bei einem Vergleich die Werte, die er ausblendet. Ein Zug von Hand macht das
+        ''' Gemerkte derselben Regler hinfaellig.</summary>
+        Private Sub NoteOwnBeforeMove(others As List(Of ImageAnnotation), moved As List(Of String()))
+            For Each target In others
+                If Not _objectAdjustOwn.ContainsKey(target.Id) Then _objectAdjustOwn(target.Id) = target.Adjustments?.Clone()
+            Next
+            Dim comparing = IsSwitchingObjectCompare()
+            For Each unit In moved
+                If Not comparing Then
+                    _objectComparedUnits.Remove(unit(0))
+                ElseIf Not _objectComparedUnits.ContainsKey(unit(0)) Then
+                    Dim compared As New ComparedUnit With {.Anchor = MovedAdjustments.ValuesOf(_objectAdjustStart, unit)}
+                    For Each target In others
+                        compared.Own(target.Id) = MovedAdjustments.ValuesOf(target.Adjustments, unit)
+                    Next
+                    _objectComparedUnits(unit(0)) = compared
+                End If
+            Next
+        End Sub
+
+        ''' <summary>Fuehrt eine Aktion aus, die den GANZEN Satz setzt (Preset, Filter, LUT, Automatik): alle
+        ''' Ziele der Regler bekommen ihn, auch wenn der Anker ihn schon trug und sich an den Reglern
+        ''' deshalb nichts bewegt.</summary>
+        Private Sub SetWholeObjectSet(change As Action)
+            Dim before = _objectAdjustWholeSet
+            _objectAdjustWholeSet = True
+            Try
+                change()
+                If Not before AndAlso IsObjectAdjustModeActive() AndAlso ObjectAdjustTargetIndices().Count > 1 Then
+                    _objectAdjustStart = Nothing
+                    Dim markChanged = False
+                    WriteObjectAdjustValuesToModel(markChanged)
+                    If markChanged Then RebuildLayerRows()
+                End If
+            Finally
+                _objectAdjustWholeSet = before
+            End Try
+        End Sub
+
+        ''' <summary>Schreibt bewegte Reglerwerte in ALLE Ziele, nicht nur in den Anker; die uebrigen bekommen nur
+        ''' das Bewegte (ObjectAdjustmentsAfterMove). Der eine Weg ins Dokument, live beim Ziehen wie beim
+        ''' Abschluss; ohne Bewegung geschieht nichts.
         '''
         ''' EIN VERGLEICH IST KEINE BEWEGUNG: er blendet Werte aus und holt sie zurueck. Steht danach wieder,
         ''' was davor dastand, bekommt jedes Objekt seine eigenen Anpassungen wieder, nicht die des Ankers.
-        ''' Wer waehrenddessen einen Regler bewegt, meint alle, und das Gemerkte ist hinfaellig.</summary>
+        ''' Wer waehrenddessen einen ausgeblendeten Regler bewegt, meint alle, und das Gemerkte ist hinfaellig.</summary>
         ''' <param name="markChanged">Traegt ein Objekt danach erstmals oder nicht mehr eigene Anpassungen?</param>
         ''' <returns>Ob sich an einem Objekt etwas geaendert hat.</returns>
         Private Function WriteObjectAdjustValuesToModel(Optional ByRef markChanged As Boolean = False) As Boolean
@@ -34639,34 +34752,29 @@ Namespace ViewModels
             If Not ObjectAdjustSlidersMoved(objectValues) Then Return False
             Dim targets = ObjectAdjustTargetIndices().Where(Function(i) i >= 0 AndAlso i < _annotations.Count).
                 Select(Function(i) _annotations(i)).ToList()
-            Dim comparing = _switchingAdjustmentCompare OrElse RoundSlider.IsSwitchingCompare
-            If Not comparing Then
+            Dim anchor = If(_objectAdjustIndex >= 0 AndAlso _objectAdjustIndex < _annotations.Count, _annotations(_objectAdjustIndex), Nothing)
+            Dim moved = MovedObjectAdjustUnits(objectValues)
+            If moved IsNot Nothing Then NoteOwnBeforeMove(targets.Where(Function(t) t IsNot anchor).ToList(), moved)
+            If Not IsSwitchingObjectCompare() Then
                 ForgetObjectCompareStart()
             ElseIf _objectCompareStart Is Nothing AndAlso _objectAdjustStart IsNot Nothing Then
                 _objectCompareStart = _objectAdjustStart
-                For Each target In targets
-                    _objectCompareOwn(target.Id) = target.Adjustments?.Clone()
-                Next
+                _objectCompareOwn = anchor?.Adjustments?.Clone()
             End If
             Dim compareOver = _objectCompareStart IsNot Nothing AndAlso SameObjectAdjustments(_objectCompareStart, objectValues)
-            Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
             Dim changed = False
             For Each target In targets
                 Dim previous = target.Adjustments
-                Dim own As ImageAdjustments = Nothing
-                Dim written As ImageAdjustments
-                If compareOver AndAlso _objectCompareOwn.TryGetValue(target.Id, own) Then
-                    written = own
-                Else
-                    ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge spätere
-                    ' Änderungen an einem von ihnen durch alle anderen mit.
-                    written = WithForeignFieldsOf(values?.Clone(), previous)
-                End If
+                Dim written = If(compareOver AndAlso target Is anchor, _objectCompareOwn,
+                                 ObjectAdjustmentsAfterMove(target, target Is anchor, objectValues, moved))
                 If Not SameObjectAdjustments(previous, written) Then changed = True
                 If (previous IsNot Nothing AndAlso previous.HasPixelAdjustments()) <>
                    (written IsNot Nothing AndAlso written.HasPixelAdjustments()) Then markChanged = True
                 target.Adjustments = written
+                ' Mit dem ganzen Satz beginnt das Ziel neu, samt dessen Fassungen.
+                If moved Is Nothing Then _objectAdjustOwn(target.Id) = written?.Clone()
             Next
+            If moved Is Nothing Then _objectComparedUnits.Clear()
             If compareOver Then ForgetObjectCompareStart()
             _objectAdjustStart = objectValues
             Return changed
@@ -37033,10 +37141,12 @@ Namespace ViewModels
                     ' alte LUT weiter über dem neuen Preset, und die Automatik gäbe sich als aktiv
                     ' aus, obwohl das Preset ihre Werte gerade überschrieben hat. (Ein XMP-Preset
                     ' bringt selbst keine LUT mit - Adobe kennt dafür kein Feld.)
-                    LutPath = ""
-                    LutStrength = 100
-                    ClearAutoAdjustState()
-                    ApplyLookAdjustments(look)
+                    SetWholeObjectSet(Sub()
+                                          LutPath = ""
+                                          LutStrength = 100
+                                          ClearAutoAdjustState()
+                                          ApplyLookAdjustments(look)
+                                      End Sub)
                     ' Das Kameraprofil des Presets (crs:CameraProfile) nach seinem Namen auf ein Profil
                     ' dieser Kamera; ein Preset ohne den Schluessel laesst das Bild, wie es ist.
                     ApplyCameraProfileFromLook(look)
@@ -37968,14 +38078,16 @@ Namespace ViewModels
         Public Sub ApplyLutPreset(cubePath As String)
             If String.IsNullOrWhiteSpace(cubePath) OrElse Not File.Exists(cubePath) Then Return
             PushUndo(LocalizationService.T("LUT angewendet"))
-            ResetFilterInternal()
-            _suppressUndoCapture = True
-            Try
-                LutPath = cubePath
-                LutStrength = 100
-            Finally
-                _suppressUndoCapture = False
-            End Try
+            SetWholeObjectSet(Sub()
+                              ResetFilterInternal()
+                              _suppressUndoCapture = True
+                              Try
+                                  LutPath = cubePath
+                                  LutStrength = 100
+                              Finally
+                                  _suppressUndoCapture = False
+                              End Try
+                              End Sub)
             SetLastAppliedLutPreset(cubePath)
             StatusText = LocalizationService.T("LUT angewendet")
             SchedulePreviewForCurrentTarget()
