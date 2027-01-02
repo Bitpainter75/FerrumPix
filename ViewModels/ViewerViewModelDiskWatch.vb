@@ -250,6 +250,9 @@ Namespace ViewModels
             Dispatcher.UIThread.Post(
                 Sub()
                     If Not IsCurrentDiskWatcher(sender) Then Return
+                    ' Das eigene Umbenennen geht ueber versteckte Zwischennamen. Folgte die Liste ihnen,
+                    ' fiele das Bild heraus; danach zieht RenameCurrentAsync sie selbst nach.
+                    If _mainVm?.Gallery IsNot Nothing AndAlso _mainVm.Gallery.IsRenamingFiles Then Return
                     RenameEntriesOfFile(oldPath, newPath)
                     ' Ein Programm, das eine Zwischendatei auf den Namen des gezeigten Bildes umbenennt,
                     ' hat es damit ueberschrieben.
@@ -420,6 +423,8 @@ Namespace ViewModels
         Private Sub RenameEntriesOfFile(oldFile As String, newFile As String)
             If _isImmichSession OrElse String.IsNullOrEmpty(oldFile) OrElse String.IsNullOrEmpty(newFile) Then Return
             If Not _folderPaths.Any(Function(p) PathIdentity.AreSame(VariantKey.FileOf(p), oldFile)) Then Return
+            ' Eine verspaetete Meldung: die Datei traegt laengst wieder ihren alten Namen.
+            If Not File.Exists(newFile) AndAlso File.Exists(oldFile) Then Return
             Dim keep = MediaFileTypes.IsDisplayable(newFile)
             Dim renamed As New List(Of String)(_folderPaths.Count)
             Dim currentEntry = CurrentEntryKey()

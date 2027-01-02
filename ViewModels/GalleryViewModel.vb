@@ -15551,6 +15551,10 @@ Namespace ViewModels
             _mainVm.BeginBusyOverlay(LocalizationService.T("Wird umbenannt…"))
             Try
                 Await Task.Run(Sub() BatchRenameTransaction.Run(renames))
+            Catch
+                ' Die Dateien tragen wieder ihre alten Namen.
+                _mainVm.Viewer.ShowReleasedImageAgain()
+                Throw
             Finally
                 _mainVm.EndPassingBusyOverlay()
                 _batchRenameRunning = False
@@ -15595,6 +15599,14 @@ Namespace ViewModels
         ''' Zwischenstaende, bei einem Tausch das eine Bild unter dem Namen des anderen. Am Ende laeuft
         ''' er in jedem Fall. Nur auf dem Anzeigefaden.</summary>
         Private _batchRenameRunning As Boolean
+
+        ''' <summary>Wird gerade umbenannt? Dann meldet die Platte Zwischennamen, denen auch der Betrachter
+        ''' nicht folgen darf. Nur auf dem Anzeigefaden.</summary>
+        Friend ReadOnly Property IsRenamingFiles As Boolean
+            Get
+                Return _batchRenameRunning
+            End Get
+        End Property
 
         Private Async Sub BatchRenameSelected()
             Dim selected = GetSelectedPaths(galleryOrder:=True)

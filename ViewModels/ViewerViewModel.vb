@@ -7041,6 +7041,12 @@ Namespace ViewModels
             End If
         End Sub
 
+        ''' <summary>Ein Umbenennen ist gescheitert: das dafuer freigegebene Bild kommt wieder.</summary>
+        Friend Sub ShowReleasedImageAgain()
+            If Not _diskWatchViewActive OrElse _currentImage IsNot Nothing OrElse Not EntryExists(_currentImagePath) Then Return
+            LoadBitmap()
+        End Sub
+
         ''' <summary>Die Zwischenablage haengt am TopLevel und ist nur von der View aus
         ''' erreichbar. Frueher stand hier ein LEERER Rumpf mit genau diesem Hinweis - das Kommando
         ''' gab es, es tat nur nichts, und ein Menueeintrag darauf waere still wirkungslos gewesen.
