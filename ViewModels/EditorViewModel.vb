@@ -4022,7 +4022,8 @@ Namespace ViewModels
                 DeleteSelectedAnnotation()
                 Return
             End If
-            CommitObjectAdjustModeToModel()
+            ' Nach dem Uebernehmen stehen Kopien in der Liste, siehe CommitObjectAdjustModeAndRefresh.
+            victims = CommitObjectAdjustModeAndRefresh(victims)
             PushUndo(LocalizationService.T("Objekte gelöscht"))
             ReanchorStackedCorrectionsBeforeRemoval(victims)
             Dim dirty = SKRectI.Empty
