@@ -2447,6 +2447,40 @@ Namespace Services
             }
         End Function
 
+        ''' <summary>Eine Maske, die dort deckt, wo beide decken: ihre Deckungen MITEINANDER MALGENOMMEN, so wie
+        ''' sie wirken, wenn die eine auf einer Ebene liegt und die andere auf deren Gruppe. Der Modus
+        ''' "Intersect" eines Bestandteils nimmt dagegen das Minimum und ist an weichen Kanten zu stark;
+        ''' auch gelten Dichte, Umkehrung und Ausschalter jeweils fuer eine ganze Maske. Deshalb wird in
+        ''' der Groesse des Quellbilds gerastert: alle Bestandteile, weiche Kanten, Umkehrung und Dichte
+        ''' sind im Ergebnis enthalten, und es ist eine gemalte Maske. Die Vorlagen bleiben, wie sie sind.
+        ''' Nothing, wenn sich eine von beiden nicht rastern laesst.</summary>
+        Friend Shared Function MultiplyMasks(first As ImageMask, second As ImageMask, name As String) As ImageMask
+            If first Is Nothing OrElse second Is Nothing Then Return Nothing
+            Dim width = Math.Max(first.SourceWidthPixels, second.SourceWidthPixels)
+            Dim height = Math.Max(first.SourceHeightPixels, second.SourceHeightPixels)
+            If width <= 0 OrElse height <= 0 Then Return Nothing
+            Dim neutral As New ImageAdjustments()
+            Using a = BuildPersistentMaskForOutput(first, neutral, width, height, width, height, 1.0F),
+                  b = BuildPersistentMaskForOutput(second, neutral, width, height, width, height, 1.0F)
+                Dim rasterA = AlphaRaster.FromBitmap(a), rasterB = AlphaRaster.FromBitmap(b)
+                If rasterA Is Nothing OrElse rasterB Is Nothing Then Return Nothing
+                Dim pa = rasterA.Pixels, pb = rasterB.Pixels
+                Dim product = New Byte(width * height - 1) {}
+                ForEachRow(width, height,
+                    Sub(y As Integer)
+                        For i = y * width To (y + 1) * width - 1
+                            product(i) = CByte((CInt(pa(i)) * pb(i) + 127) \ 255)
+                        Next
+                    End Sub)
+                Dim result = EncodeSourceMaskFromAlpha(product, width, height, name)
+                If result IsNot Nothing Then Return result
+                ' Die beiden decken nirgends gemeinsam. Eine Maske OHNE Daten wirkte gar nicht, die Ebene
+                ' waere also ganz zu sehen: ein leerer Bildpunkt haelt fest, dass sie nichts zeigt.
+                Return New ImageMask With {.Name = name, .SourceWidthPixels = width, .SourceHeightPixels = height,
+                                           .Right = 1, .Bottom = 1, .Raster = New AlphaRaster(1, 1, New Byte(0) {})}
+            End Using
+        End Function
+
         ''' <summary>Rastert eine LINEARE Verlaufsmaske (crs "Mask/Gradient") in den Quellraum.
         ''' Zero/Full sind Bruchkoordinaten des Bildes (0..1, dürfen außerhalb liegen). Die Maske ist 0 an
         ''' der Zero-Linie und steigt bis zur Full-Linie auf maskValue (danach konstant), mit dem Verlauf

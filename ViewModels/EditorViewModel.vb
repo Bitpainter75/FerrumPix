@@ -4764,7 +4764,7 @@ Namespace ViewModels
         ''' <summary>Hebt die Gruppierung aller markierten Objekte auf - und zwar für die GANZE Gruppe,
         ''' nicht nur für das angeklickte Mitglied: eine Gruppe mit einem verbliebenen Mitglied wäre
         ''' im Panel eine Zeile ohne Zweck. Die Z-Reihenfolge bleibt unverändert. Eine Gruppenmaske
-        ''' geht an die Ebenen darin, sofern das Bild damit gleich bleibt (TryHandGroupMaskToMembers);
+        ''' geht an die Ebenen darin, soweit das moeglich ist (TryHandGroupMaskToMembers);
         ''' Deckkraft, Mischmethode und Auge der Gruppe entfallen mit ihr.</summary>
         Public Sub UngroupSelectedAnnotations()
             Dim groupIds = SelectedAnnotations.Where(Function(a) a IsNot Nothing AndAlso Not String.IsNullOrEmpty(a.GroupId)).
@@ -4777,6 +4777,7 @@ Namespace ViewModels
             ' Die Reglerwerte muessen in ihre Ebenen, bevor deren Bild verglichen wird.
             CommitObjectAdjustModeToModel()
             CloseOpenLayerMasksOfGroups(groupIds)
+            CloseOpenLayerMasksInsideGroups(groupIds)
             PushUndo(LocalizationService.T("Gruppierung aufgehoben"))
             ' Verliert das Bild oder eine Ebene die Wirkung der Gruppe, muss neu gezeichnet werden.
             Dim imageChanges = groupIds.Any(Function(id) If(FindAnnotationGroup(id)?.IsRenderStep(), False) OrElse

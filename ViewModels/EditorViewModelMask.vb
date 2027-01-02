@@ -2543,12 +2543,25 @@ Namespace ViewModels
             Next
         End Sub
 
+        ''' <summary>Und fuer alles in den genannten Gruppen, soweit sie eine Maske tragen: beim Aufloesen
+        ''' weicht die Maske eines Mitglieds einer neuen (TryHandGroupMaskToMembers).</summary>
+        Private Sub CloseOpenLayerMasksInsideGroups(groupIds As IEnumerable(Of String))
+            For Each id In groupIds.Where(Function(g) Not String.IsNullOrEmpty(FindAnnotationGroup(g)?.MaskId)).ToList()
+                For Each maskId In AnnotationsInGroupTree(id).Select(Function(a) a.MaskId).ToList()
+                    CloseOpenLayerMask(maskId)
+                Next
+                CloseOpenLayerMasksOfGroups(_annotationGroups.Where(Function(g) g IsNot Nothing AndAlso IsGroupInside(g.Id, id)).
+                                            Select(Function(g) g.Id).ToList())
+            Next
+        End Sub
+
         ''' <summary>Gibt beim AUFLOESEN einer Gruppe ihre Maske an die Ebenen darin weiter, jeder eine
-        ''' eigene Abschrift (Untergruppen bekommen sie als Ganzes), sofern das Bild dadurch gleich
-        ''' bleibt. Die Gruppenmaske liegt auf der fertigen Gruppenebene; an den Ebenen einzeln ergibt
-        ''' sie nur dann dasselbe, wenn sich in ihren Teildeckungen nichts ueberlappt und niemand mit dem
-        ''' rechnet, was in der Gruppe darunter liegt. Sonst bleibt alles, wie es ist, und die Maske
-        ''' entfaellt mit der Gruppe.</summary>
+        ''' eigene Abschrift (Untergruppen bekommen sie als Ganzes). Wer schon eine Maske traegt, bekommt
+        ''' beide malgenommen (MaskForMemberOfDissolvedGroup). Die Gruppenmaske liegt auf der fertigen
+        ''' Gruppenebene; an den Ebenen einzeln ergibt sie dasselbe, ausser wo sich Ebenen unter einer
+        ''' Teildeckung ueberlappen: dort scheint die untere etwas durch. An einer weichen Kante ist das
+        ''' gewollt, bei einer im Ganzen halb deckenden Maske nicht. Wo jemand mit dem rechnet, was in der
+        ''' Gruppe darunter liegt, bleibt alles, wie es ist, und die Maske entfaellt mit der Gruppe.</summary>
         Private Function TryHandGroupMaskToMembers(group As AnnotationGroup) As Boolean
             If group Is Nothing OrElse String.IsNullOrEmpty(group.MaskId) Then Return False
             Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso
@@ -2558,9 +2571,6 @@ Namespace ViewModels
             Dim members = AnnotationsInGroup(group.Id).ToList()
             Dim subgroups = _annotationGroups.Where(Function(g) g IsNot Nothing AndAlso
                                                         String.Equals(g.ParentGroupId, group.Id, StringComparison.Ordinal)).ToList()
-            ' Eine zweite Maske traegt keine Ebene.
-            If members.Any(Function(a) Not String.IsNullOrEmpty(a.MaskId)) OrElse
-               subgroups.Any(Function(g) Not String.IsNullOrEmpty(g.MaskId)) Then Return False
 
             Dim tree = AnnotationsInGroupTree(group.Id).ToList()
             If tree.Count = 0 Then Return False
@@ -2589,15 +2599,38 @@ Namespace ViewModels
             Dim areas = tree.Select(Function(a) (Rect:=ComputeSceneDirtyRectFor(a),
                                                  Owner:=If(members.Contains(a), a.Id,
                                                            subgroups.First(Function(g) IsGroupInside(a.GroupId, g.Id)).Id))).ToList()
-            If Not MaskIsUniformInOverlaps(mask, areas) Then Return False
+            If mask.Density < 100.0 AndAlso Not mask.IsDisabled AndAlso Not MaskIsUniformInOverlaps(mask, areas) Then Return False
 
-            For Each a In members
-                a.MaskId = CloneMaskForCopy(mask.Id)
+            ' Erst alle Masken bilden, dann zuweisen: laesst sich eine nicht malnehmen, bleibt die ganze
+            ' Gruppe, wie sie ist.
+            Dim owners = members.Select(Function(a) a.MaskId).Concat(subgroups.Select(Function(g) g.MaskId)).ToList()
+            Dim handed = owners.Select(Function(own) MaskForMemberOfDissolvedGroup(own, mask)).ToList()
+            If handed.Any(Function(m) m Is Nothing) Then Return False
+            For i = 0 To members.Count - 1
+                members(i).MaskId = handed(i).Id
             Next
-            For Each g In subgroups
-                g.MaskId = CloneMaskForCopy(mask.Id)
+            For i = 0 To subgroups.Count - 1
+                subgroups(i).MaskId = handed(members.Count + i).Id
+            Next
+            _imageMasks.AddRange(handed.Where(Function(m) Not _imageMasks.Contains(m)))
+            ' Eine bisherige Maske, die andere Ebenen mitbenutzen, bleibt diesen unveraendert.
+            For Each own In owners
+                RemoveMaskIfUnreferenced(own)
             Next
             Return True
+        End Function
+
+        ''' <summary>Die Maske, die eine Ebene oder Untergruppe nach dem Aufloesen traegt. Ohne wirksame eigene
+        ''' ist es eine Abschrift der Gruppenmaske, und eine ausgeschaltete Gruppenmaske laesst die eigene
+        ''' stehen. Sonst beide malgenommen. Nothing, wenn das nicht geht.</summary>
+        Private Function MaskForMemberOfDissolvedGroup(ownMaskId As String, groupMask As ImageMask) As ImageMask
+            Dim own = If(String.IsNullOrEmpty(ownMaskId), Nothing,
+                         _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso String.Equals(m.Id, ownMaskId, StringComparison.Ordinal)))
+            If own IsNot Nothing AndAlso groupMask.IsDisabled Then Return own
+            If own IsNot Nothing AndAlso Not own.IsDisabled Then Return ImageProcessor.MultiplyMasks(own, groupMask, own.Name)
+            Dim copy = groupMask.Clone()
+            copy.Id = Guid.NewGuid().ToString("N")
+            Return copy
         End Function
 
         Private Shared Function IsNormalBlendName(name As String) As Boolean
