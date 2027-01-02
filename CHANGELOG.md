@@ -77,6 +77,9 @@
 - **Deleting several objects works in the adjustment tools too.** When you selected several objects or a group while one
   of the adjustment tools was open, *Delete objects* only removed the selection. Now the objects are gone.
 
+- **Objects in a group keep their own adjustments.** Opening an adjustment tool with a group or several selected objects
+  gave all of them the same values. Now each keeps its own until you move a slider.
+
 - **Cancel and reset work for the whole info sidebar.** In the settings, *Cancel* and *Reset to defaults* left the
   entries and sections you had ticked for the info sidebar and the two histogram switches as they were. Both now
   put them back.

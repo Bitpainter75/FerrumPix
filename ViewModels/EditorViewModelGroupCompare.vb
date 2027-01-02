@@ -163,9 +163,11 @@ Namespace ViewModels
             Dim before = BuildAdjustmentsFromFields()
             Dim entry = PrepareUndo(label)
             _suppressUndoCapture = True
+            _switchingAdjustmentCompare = True
             Try
                 groupStep.Neutralize()
             Finally
+                _switchingAdjustmentCompare = False
                 _suppressUndoCapture = False
             End Try
             Dim after = BuildAdjustmentsFromFields()
@@ -328,7 +330,16 @@ Namespace ViewModels
                 If selectionTarget Then _selectionAdjustSwapInProgress = False
                 _suppressUndoCapture = False
             End Try
-            If objectTarget OrElse selectionTarget Then SchedulePreviewForCurrentTarget()
+            If Not objectTarget AndAlso Not selectionTarget Then Return
+            _switchingAdjustmentCompare = True
+            Try
+                ' Ausdruecklich, nicht nur ueber die Vorschau: beim Werkzeugwechsel ist das neue Werkzeug
+                ' schon eingestellt, und die Vorschau schriebe nicht mehr in die Objekte.
+                If objectTarget Then PushObjectAdjustValuesToTargets()
+                SchedulePreviewForCurrentTarget()
+            Finally
+                _switchingAdjustmentCompare = False
+            End Try
         End Sub
 
         ''' <summary>Die Zuruecksetzer der vier weiteren Korrekturen setzen nur ihre Werte; Meldung und Vorschau

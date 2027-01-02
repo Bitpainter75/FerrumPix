@@ -24775,25 +24775,14 @@ Namespace ViewModels
         '''   Durchschreiben erschien es erst nach dem Abwählen.
         '''
         ''' Doppelt wirkt dabei nichts: <c>GetCurrentAdjustments</c> SETZT denselben Satz auf dem Klon
-        ''' (Zuweisung, keine Verrechnung), und der Abschluss schreibt am Ende dieselben Werte noch
-        ''' einmal.</summary>
+        ''' (Zuweisung, keine Verrechnung).</summary>
         Private Sub PushObjectAdjustValuesToTargets()
             If _objectAdjustSwapInProgress OrElse Not IsObjectAdjustModeActive() Then Return
-            Dim objectValues = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
-            Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
-            Dim hadMark = False
-            Dim hasMark = values IsNot Nothing
-            For Each i In ObjectAdjustTargetIndices()
-                If i < 0 OrElse i >= _annotations.Count Then Continue For
-                Dim vorhanden = _annotations(i).Adjustments
-                If vorhanden IsNot Nothing AndAlso vorhanden.HasPixelAdjustments() Then hadMark = True
-                ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge spätere
-                ' Änderungen an einem von ihnen durch alle anderen mit.
-                _annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()), vorhanden)
-            Next
+            Dim markChanged = False
+            WriteObjectAdjustValuesToModel(markChanged)
             ' Die Zeilen nur neu bauen, wenn das SYMBOL sich ändert - bei jedem Reglerschritt wäre
             ' das eine Neuberechnung der ganzen Liste für nichts.
-            If hadMark <> hasMark Then RebuildLayerRows()
+            If markChanged Then RebuildLayerRows()
         End Sub
 
         Private Sub RefreshSelectedAnnotationPreviewImmediatelyIfNeeded()
@@ -28207,15 +28196,18 @@ Namespace ViewModels
             Dim adj = BuildAdjustmentsFromFields(forPreview, includeEditorOverlayAnnotations)
             If IsObjectAdjustModeActive() Then
                 Dim objectValues = adj.ExtractPixelAdjustments()
-                Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
                 ' Die Regler beschreiben die ganze Auswahl: bei einer Mehrfachauswahl bekommt JEDES
-                ' markierte Objekt dieselben Werte, nicht nur der Anker.
-                For Each i In ObjectAdjustTargetIndices()
-                    If i >= 0 AndAlso i < adj.Annotations.Count Then
-                        adj.Annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()),
-                                                                             adj.Annotations(i).Adjustments)
-                    End If
-                Next
+                ' markierte Objekt dieselben Werte, nicht nur der Anker. Ohne Reglerbewegung behaelt
+                ' jedes seine eigenen (ObjectAdjustSlidersMoved).
+                If ObjectAdjustSlidersMoved(objectValues) Then
+                    Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
+                    For Each i In ObjectAdjustTargetIndices()
+                        If i >= 0 AndAlso i < adj.Annotations.Count Then
+                            adj.Annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()),
+                                                                                 adj.Annotations(i).Adjustments)
+                        End If
+                    Next
+                End If
                 adj.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
                 SettleImageTableOrder(adj)
                 ' Nur die Anzeige: die Anpassung unter dem Zeiger (EditorViewModelPresetPreview.vb).
@@ -30514,6 +30506,7 @@ Namespace ViewModels
                         SessionSliderVersions = _imageSliderVersions
                         _objectAdjustIndex = -1
                         _objectAdjustTargets.Clear()
+                        ForgetObjectAdjustStart()
                     Else
                         _imagePixelAdjustments = adj.ExtractPixelAdjustments()
                         Dim objectAdj = _annotations(_objectAdjustIndex).Adjustments
@@ -30521,6 +30514,7 @@ Namespace ViewModels
                         Dim target = BuildAdjustmentsFromFields()
                         target.CopyPixelAdjustmentsFrom(If(objectAdj, New ImageAdjustments()))
                         ApplyAdjustmentsKeepingSelection(target, keepIndex)
+                        RememberObjectAdjustStart()
                     End If
                 Finally
                     _objectAdjustSwapInProgress = False
@@ -30988,6 +30982,7 @@ Namespace ViewModels
             ' sonst die geparkten Werte von A in B zurueckschreiben).
             _objectAdjustIndex = -1
             _objectAdjustTargets.Clear()
+            ForgetObjectAdjustStart()
             _imagePixelAdjustments = Nothing
             _selectionAdjustLayerId = ""
             _selectionImagePixelAdjustments = Nothing
@@ -34506,6 +34501,89 @@ Namespace ViewModels
             Return IsObjectTransformTool(tool) OrElse IsObjectAdjustTool(tool)
         End Function
 
+        ''' <summary>Die Reglerwerte, wie sie das Laden des Ziels oder der letzte Zug hinterliess. Nur
+        ''' was davon abweicht, hat jemand bewegt.</summary>
+        Private _objectAdjustStart As ImageAdjustments
+
+        ''' <summary>Nur waehrend eines Vergleichs: die Reglerwerte davor und die Anpassungen, die jedes
+        ''' Zielobjekt davor trug, nach Kennung.</summary>
+        Private _objectCompareStart As ImageAdjustments
+        Private ReadOnly _objectCompareOwn As New Dictionary(Of String, ImageAdjustments)(StringComparer.Ordinal)
+
+        ''' <summary>Schaltet gerade ein Vergleich (Gruppe oder Kurve) Reglerwerte um? Der am einzelnen
+        ''' Regler meldet sich selbst (RoundSlider.IsSwitchingCompare).</summary>
+        Private _switchingAdjustmentCompare As Boolean
+
+        Private Sub RememberObjectAdjustStart()
+            ForgetObjectAdjustStart()
+            _objectAdjustStart = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
+        End Sub
+
+        Private Sub ForgetObjectAdjustStart()
+            _objectAdjustStart = Nothing
+            ForgetObjectCompareStart()
+        End Sub
+
+        Private Sub ForgetObjectCompareStart()
+            _objectCompareStart = Nothing
+            _objectCompareOwn.Clear()
+        End Sub
+
+        ''' <summary>Hat jemand einen Regler bewegt, seit das Ziel geladen oder zuletzt geschrieben wurde?
+        '''
+        ''' DIE REGLER ZEIGEN NUR DEN ANKER. Schriebe schon das Oeffnen, Verlassen oder Speichern ihre Werte
+        ''' in alle Ziele, verloeren die uebrigen markierten Objekte ihre eigenen, ohne dass jemand etwas
+        ''' verstellt hat. Auch der Anker bleibt ohne Bewegung unangetastet, samt seinen Fassungen.</summary>
+        Private Function ObjectAdjustSlidersMoved(objectValues As ImageAdjustments) As Boolean
+            Return _objectAdjustStart Is Nothing OrElse Not SameObjectAdjustments(_objectAdjustStart, objectValues)
+        End Function
+
+        ''' <summary>Schreibt bewegte Reglerwerte in ALLE Ziele, nicht nur in den Anker. Der eine Weg ins
+        ''' Dokument, live beim Ziehen wie beim Abschluss; ohne Bewegung geschieht nichts.
+        '''
+        ''' EIN VERGLEICH IST KEINE BEWEGUNG: er blendet Werte aus und holt sie zurueck. Steht danach wieder,
+        ''' was davor dastand, bekommt jedes Objekt seine eigenen Anpassungen wieder, nicht die des Ankers.
+        ''' Wer waehrenddessen einen Regler bewegt, meint alle, und das Gemerkte ist hinfaellig.</summary>
+        ''' <param name="markChanged">Traegt ein Objekt danach erstmals oder nicht mehr eigene Anpassungen?</param>
+        ''' <returns>Ob sich an einem Objekt etwas geaendert hat.</returns>
+        Private Function WriteObjectAdjustValuesToModel(Optional ByRef markChanged As Boolean = False) As Boolean
+            Dim objectValues = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
+            If Not ObjectAdjustSlidersMoved(objectValues) Then Return False
+            Dim targets = ObjectAdjustTargetIndices().Where(Function(i) i >= 0 AndAlso i < _annotations.Count).
+                Select(Function(i) _annotations(i)).ToList()
+            Dim comparing = _switchingAdjustmentCompare OrElse RoundSlider.IsSwitchingCompare
+            If Not comparing Then
+                ForgetObjectCompareStart()
+            ElseIf _objectCompareStart Is Nothing AndAlso _objectAdjustStart IsNot Nothing Then
+                _objectCompareStart = _objectAdjustStart
+                For Each target In targets
+                    _objectCompareOwn(target.Id) = target.Adjustments?.Clone()
+                Next
+            End If
+            Dim compareOver = _objectCompareStart IsNot Nothing AndAlso SameObjectAdjustments(_objectCompareStart, objectValues)
+            Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
+            Dim changed = False
+            For Each target In targets
+                Dim previous = target.Adjustments
+                Dim own As ImageAdjustments = Nothing
+                Dim written As ImageAdjustments
+                If compareOver AndAlso _objectCompareOwn.TryGetValue(target.Id, own) Then
+                    written = own
+                Else
+                    ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge spätere
+                    ' Änderungen an einem von ihnen durch alle anderen mit.
+                    written = WithForeignFieldsOf(values?.Clone(), previous)
+                End If
+                If Not SameObjectAdjustments(previous, written) Then changed = True
+                If (previous IsNot Nothing AndAlso previous.HasPixelAdjustments()) <>
+                   (written IsNot Nothing AndAlso written.HasPixelAdjustments()) Then markChanged = True
+                target.Adjustments = written
+            Next
+            If compareOver Then ForgetObjectCompareStart()
+            _objectAdjustStart = objectValues
+            Return changed
+        End Function
+
         ''' <summary>Schreibt aktive Objekt-Reglerwerte in die aktuell bearbeitete Ebene und stellt die
         ''' Bild-Regler wieder her, bevor der Ebenenstapel seine Indizes ändert.</summary>
         Private Sub CommitObjectAdjustModeToModel()
@@ -34514,14 +34592,7 @@ Namespace ViewModels
             Dim keepIndex = _selectedAnnotationIndex
             _objectAdjustSwapInProgress = True
             Try
-                Dim objectValues = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
-                Dim values = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
-                For Each i In ObjectAdjustTargetIndices()
-                    If i >= 0 AndAlso i < _annotations.Count Then
-                        _annotations(i).Adjustments = WithForeignFieldsOf(If(values Is Nothing, Nothing, values.Clone()),
-                                                                          _annotations(i).Adjustments)
-                    End If
-                Next
+                WriteObjectAdjustValuesToModel()
 
                 Dim restored = BuildAdjustmentsFromFields()
                 restored.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
@@ -34529,6 +34600,7 @@ Namespace ViewModels
                 SessionSliderVersions = _imageSliderVersions
                 _objectAdjustIndex = -1
                 _objectAdjustTargets.Clear()
+                ForgetObjectAdjustStart()
                 ApplyAdjustmentsKeepingSelection(restored, keepIndex)
             Finally
                 _objectAdjustSwapInProgress = False
@@ -34780,16 +34852,7 @@ Namespace ViewModels
                     ' und zwar in ALLE der bisherigen Zielmenge, nicht nur in den Anker: sonst
                     ' behielte von einer angepassten Mehrfachauswahl nur ein Objekt die Werte,
                     ' sobald man abwählt oder ein anderes Objekt nimmt.
-                    Dim objectValues = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
-                    Dim updatedValues = If(objectValues.HasPixelAdjustments(), objectValues, Nothing)
-                    For Each i In ObjectAdjustTargetIndices()
-                        If i < 0 OrElse i >= _annotations.Count Then Continue For
-                        If Not SameObjectAdjustments(_annotations(i).Adjustments, updatedValues) Then imageChanges = True
-                        ' Jedes Objekt bekommt eine EIGENE Kopie - ein gemeinsames Objekt zöge
-                        ' spätere Änderungen an einem von ihnen durch alle anderen mit.
-                        _annotations(i).Adjustments = WithForeignFieldsOf(If(updatedValues Is Nothing, Nothing, updatedValues.Clone()),
-                                                                          _annotations(i).Adjustments)
-                    Next
+                    imageChanges = WriteObjectAdjustValuesToModel()
                     ' ... und die geparkten Bildwerte zurück in die Regler.
                     Dim restored = BuildAdjustmentsFromFields()
                     restored.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
@@ -34799,6 +34862,7 @@ Namespace ViewModels
                     ' Die gemerkte Zielmenge gehörte zum eben abgeschlossenen Anker und ist damit
                     ' verbraucht.
                     _objectAdjustTargets.Clear()
+                    ForgetObjectAdjustStart()
                     ' Das Anwenden SETZT hier nur die Regler um. Es muss vollstaendig laufen - der
                     ' Versuch, es zu ueberspringen, kostete am 2026-08-04 die Anpassung des Objekts:
                     ' ohne das Zuruecksetzen der Regler auf die geparkten Bildwerte parkt der
@@ -34819,6 +34883,7 @@ Namespace ViewModels
                     Dim target = BuildAdjustmentsFromFields()
                     target.CopyPixelAdjustmentsFrom(If(_annotations(targetIndex).Adjustments, New ImageAdjustments()))
                     ApplyAdjustmentsKeepingSelection(target, targetIndex, scheduleRender:=False)
+                    RememberObjectAdjustStart()
                 End If
             Finally
                 _objectAdjustSwapInProgress = False
@@ -36420,10 +36485,16 @@ Namespace ViewModels
         ''' Punktes: Speichern im Vergleich schreibt deshalb die Diagonale.
         Private Sub ApplyCurveCompareValue(points As ObservableCollection(Of Avalonia.Point), value As String)
             CaptureUndoState("Tonwertkurve")
-            LoadCurvePointsFromString(points, value)
-            RaiseResetButtonStateChanged()
-            RaiseCurveEditedMarkers()
-            SchedulePreviewForCurrentTarget()
+            Dim switchingBefore = _switchingAdjustmentCompare
+            _switchingAdjustmentCompare = True
+            Try
+                LoadCurvePointsFromString(points, value)
+                RaiseResetButtonStateChanged()
+                RaiseCurveEditedMarkers()
+                SchedulePreviewForCurrentTarget()
+            Finally
+                _switchingAdjustmentCompare = switchingBefore
+            End Try
         End Sub
 
         Private Sub ResetHslFields()
