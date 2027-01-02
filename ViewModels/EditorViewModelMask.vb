@@ -5649,10 +5649,14 @@ Namespace ViewModels
             a.MaskId = mask.Id
             If _hasActiveSelection Then ClearSelection(captureUndo:=False)
             _hasChanges = True
+            Dim dirtyRect = ComputeSceneDirtyRectFor(a)
+            ' Das Objekt ist weiter markiert: im Anpassungswerkzeug gehoeren die Regler wieder ihm.
+            ' Danach stehen erneut Kopien in der Liste, a gilt ab hier nicht mehr.
+            RefreshObjectAdjustMode()
             RaiseAnnotationMaskStateChanged()
             RebuildLayerRows()
             NameHistoryStep(LocalizationService.T("Ebenenmaske hinzugefügt"))
-            RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(a))
+            RefreshOverlayAfterAnnotationChange(dirtyRect)
         End Sub
 
         ''' <summary>Legt die Maske der GRUPPE an. Eine laufende Auswahl ist die Ansage, welcher Teil
@@ -5682,6 +5686,8 @@ Namespace ViewModels
             group.MaskId = mask.Id
             If _hasActiveSelection Then ClearSelection(captureUndo:=False)
             _hasChanges = True
+            ' Die Regler gehoeren im Anpassungswerkzeug wieder der markierten Gruppe, wie vor dem Anlegen.
+            RefreshObjectAdjustMode()
             RaiseAnnotationMaskStateChanged()
             RebuildLayerRows()
             NameHistoryStep(LocalizationService.T("Gruppenmaske hinzugefügt"))
