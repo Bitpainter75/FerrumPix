@@ -111,7 +111,8 @@ Namespace ViewModels
     '''
     ''' <para>GEARBEITET WIRD AN KOPIEN. Erst <see cref="Save"/> schreibt, und zwar nur, was hier
     ''' geaendert wurde: je Vorlage die geaenderten Felder, alles uebrige bleibt, wie es in den
-    ''' Einstellungen steht. Abbrechen laesst sie unberuehrt.</para>
+    ''' Einstellungen steht. Wer das Fenster ohne Speichern schliesst, wird vorher gefragt
+    ''' (<see cref="HasUnsavedChanges"/>).</para>
     '''
     ''' <para>Die Bedienelemente sind die Bereiche des Editors an einer Werkbank
     ''' (EditorViewModel.CreateWatermarkBench). Die Werkbank rundet und klemmt beim Laden, was auf ihr
@@ -147,6 +148,10 @@ Namespace ViewModels
         Private _wantedSize As WatermarkPreviewSize
         Private _isConfirmingDelete As Boolean
         Private _nameMessage As String = ""
+        ''' Der laufende Zug in der Vorschau: seine Vorlage, ihr Stand und der der Werkbank beim Druck.
+        Private _dragItem As WatermarkPresetItem
+        Private _dragWorking As WatermarkPresetSettings
+        Private _dragBench As WatermarkPresetSettings
 
         Public Sub New()
             If _sharedBench Is Nothing Then _sharedBench = EditorViewModel.CreateWatermarkBench(PreviewSizes(0).Size)
@@ -179,6 +184,9 @@ Namespace ViewModels
 
         ''' <summary>Ein Namensfeld ist aufgegangen und will den Fokus.</summary>
         Friend Event RenameStarted As EventHandler
+
+        ''' <summary>ESC hat den laufenden Zug in der Vorschau verworfen.</summary>
+        Friend Event DragCancelled As EventHandler
 
         Public Property SelectedItem As WatermarkPresetItem
             Get
@@ -370,6 +378,48 @@ Namespace ViewModels
 
         Private Shared Function ChangedFields(before As WatermarkPresetSettings, after As WatermarkPresetSettings) As List(Of PropertyInfo)
             Return PresetFields.Where(Function(p) Not Equals(p.GetValue(before), p.GetValue(after))).ToList()
+        End Function
+
+        ' ── Zug in der Vorschau ─────────────────────────────────────────────────────────────────
+
+        ''' <summary>Ein Zug beginnt: merkt sich den Stand, zu dem ESC zurueckfuehrt.</summary>
+        Friend Sub BeginDrag()
+            If _selected Is Nothing Then Return
+            TakeOverBench()
+            _dragItem = _selected
+            _dragWorking = _selected.Working.Clone()
+            _dragBench = Bench.CaptureWatermarkPreset()
+        End Sub
+
+        Friend Sub CompleteDrag()
+            _dragItem = Nothing
+            _dragWorking = Nothing
+            _dragBench = Nothing
+        End Sub
+
+        ''' <summary>Verwirft den laufenden Zug: Vorlage und Bedienelemente stehen wie vor dem Druck.</summary>
+        ''' <returns>False, wenn keiner laeuft.</returns>
+        Private Function CancelDrag() As Boolean
+            If _dragItem Is Nothing OrElse _dragItem IsNot _selected Then Return False
+            Dim working = _dragWorking
+            Dim benchState = _dragBench
+            CompleteDrag()
+            RaiseEvent DragCancelled(Me, EventArgs.Empty)
+            For Each field In PresetFields
+                field.SetValue(_selected.Working, field.GetValue(working))
+            Next
+            _loading = True
+            Try
+                Bench.LoadWatermarkBench(benchState, _previewSize.Size)
+                _baseline = Bench.CaptureWatermarkPreset()
+            Finally
+                _loading = False
+            End Try
+            Me.RaisePropertyChanged(NameOf(ContentMessage))
+            SettleBench()
+            RequestPreview()
+            RaiseEvent FrameChanged(Me, EventArgs.Empty)
+            Return True
         End Function
 
         ' ── Bilder ──────────────────────────────────────────────────────────────────────────────
@@ -568,13 +618,14 @@ Namespace ViewModels
 
         ' ── Tastatur ────────────────────────────────────────────────────────────────────────────
 
-        ''' <summary>Was eine Taste im Fenster tut. ESC schliesst erst Namensfeld oder Rueckfrage und
+        ''' <summary>Was eine Taste im Fenster tut. ESC schliesst erst Zug, Namensfeld oder Rueckfrage und
         ''' danach das Fenster; EINGABE uebernimmt den Namen und gehoert sonst dem Feld mit dem Fokus;
         ''' F2 benennt um, ENTF fragt nach dem Loeschen.</summary>
         ''' <param name="sourceIsNameField">Der Fokus steht im Namensfeld einer Kachel.</param>
         Public Function HandleKey(key As Avalonia.Input.Key, sourceIsTextInput As Boolean, sourceIsNameField As Boolean) As AdjustmentPresetKeyResult
             Select Case key
                 Case Avalonia.Input.Key.Escape
+                    If CancelDrag() Then Return AdjustmentPresetKeyResult.Handled
                     If RenamingItem IsNot Nothing Then
                         CancelRename()
                         Return AdjustmentPresetKeyResult.Handled
@@ -610,6 +661,13 @@ Namespace ViewModels
             Return item.Original Is Nothing OrElse
                    Not String.Equals(item.Original.Name, item.Working.Name, StringComparison.Ordinal) OrElse
                    ChangedFields(item.Original, item.Working).Count > 0
+        End Function
+
+        ''' <summary>Gibt es etwas, das beim Schliessen ohne Speichern verloren ginge? Nimmt vorher auf,
+        ''' was an den Bedienelementen gerade erst bewegt wurde.</summary>
+        Friend Function HasUnsavedChanges() As Boolean
+            TakeOverBench()
+            Return _deleted.Count > 0 OrElse Items.Any(AddressOf IsChanged)
         End Function
 
         ''' <summary>Schreibt die Aenderungen in die Einstellungen, in einem Vorgang. Ohne Aenderung wird

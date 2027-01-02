@@ -119,6 +119,7 @@ Namespace Views
             InstallAppLockHooks()
             InstallDeleteKeyHooks()
             InstallEnterKeyHooks()
+            InstallEscapeKeyHooks()
             InstallMarkKeyHooks()
             WireWindowChrome()
         End Sub
@@ -1513,6 +1514,8 @@ Namespace Views
                 ' Noch vor der Sperre: das ENTER, das entsperrt, bestaetigt nicht den Dialog darunter
                 ' (MainWindowHeldEnter.vb).
                 If SwallowsHeldEnter(vm, e) Then Return
+                ' Ebenso beantwortet ein gehaltenes ESC keine Rueckfrage (MainWindowHeldEscape.vb).
+                If SwallowsHeldEscape(vm, e) Then Return
 
                 ' GESPERRT: Tasten nur fuer das Anmeldefenster, kein Kuerzel, kein Dialog
                 ' (MainWindowLock.vb). Vor jedem anderen Zweig.
@@ -1550,13 +1553,14 @@ Namespace Views
                                 Return
                         End Select
                     End If
-                    ' Wasserzeichen verwalten: ebenso Namensfeld und Rueckfrage zuerst; die Textfelder
-                    ' der Bedienelemente behalten ihr EINGABE.
+                    ' Wasserzeichen verwalten: ebenso Zug, Namensfeld und Rueckfrage zuerst; die
+                    ' Textfelder der Bedienelemente behalten ihr EINGABE.
                     Dim watermarkManager = If(vm.DialogShowsWatermarkManager, vm.DialogWatermarkManager, Nothing)
                     If watermarkManager IsNot Nothing Then
                         Dim field = If(IsInDialog(e.Source), TryCast(e.Source, TextBox), Nothing)
                         Select Case watermarkManager.HandleKey(e.Key, field IsNot Nothing, field IsNot Nothing AndAlso TypeOf field.DataContext Is WatermarkPresetItem)
                             Case AdjustmentPresetKeyResult.Handled
+                                If e.Key = Key.Escape Then _escapePressUsed = True
                                 e.Handled = True
                                 Return
                             Case AdjustmentPresetKeyResult.PassThrough

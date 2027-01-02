@@ -37,6 +37,8 @@ Namespace Views
         Private _imageRect As Rect
         Private _frameRect As Rect
         Private _dragMode As DragMode = DragMode.None
+        ''' <summary>Der Zeiger des laufenden Zugs, fuer die Freigabe des Fangs beim Abbruch.</summary>
+        Private _dragPointer As IPointer
         Private _dragStart As Point
         Private _dragInitialRect As Rect
         Private _dragInitialFontSize As Double
@@ -64,12 +66,14 @@ Namespace Views
             If _manager IsNot Nothing Then
                 RemoveHandler _manager.FrameChanged, AddressOf OnFrameChanged
                 RemoveHandler _manager.RenameStarted, AddressOf OnRenameStarted
+                RemoveHandler _manager.DragCancelled, AddressOf OnDragCancelled
             End If
             _dragMode = DragMode.None
             _manager = Manager()
             If _manager Is Nothing Then Return
             AddHandler _manager.FrameChanged, AddressOf OnFrameChanged
             AddHandler _manager.RenameStarted, AddressOf OnRenameStarted
+            AddHandler _manager.DragCancelled, AddressOf OnDragCancelled
             ArrangeStage()
         End Sub
 
@@ -246,7 +250,9 @@ Namespace Views
                 bench.AnnotationRotation = 0
                 Return
             End If
+            Manager().BeginDrag()
             _dragMode = mode
+            _dragPointer = e.Pointer
             _dragStart = point
             _dragInitialRect = _frameRect
             _dragInitialFontSize = bench.AnnotationFontSizePixels
@@ -353,7 +359,18 @@ Namespace Views
         Private Sub EndDrag()
             If _dragMode = DragMode.None Then Return
             _dragMode = DragMode.None
+            _dragPointer = Nothing
+            Manager()?.CompleteDrag()
             ArrangeStage()
+        End Sub
+
+        ''' <summary>ESC hat den Zug verworfen: das Loslassen tut danach nichts mehr.</summary>
+        Private Sub OnDragCancelled(sender As Object, e As EventArgs)
+            ' Zuerst der Merker, dann der Fang: sein Verlust findet so keinen Zug mehr.
+            _dragMode = DragMode.None
+            Dim pointer = _dragPointer
+            _dragPointer = Nothing
+            pointer?.Capture(Nothing)
         End Sub
 
     End Class

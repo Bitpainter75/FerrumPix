@@ -7148,7 +7148,8 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Zeigt das Fenster, bis es geschlossen wird. "Speichern" schreibt alle Aenderungen,
-        ''' "Abbrechen" und ESC verwerfen sie. Danach kennt auch ein offener Editor den neuen Stand;
+        ''' "Abbrechen" und ESC fragen nach, wenn es welche gibt
+        ''' (<see cref="AskToSaveWatermarksAsync"/>). Danach kennt auch ein offener Editor den neuen Stand;
         ''' was auf einem Bild schon gesetzt ist, aendert sich nicht.</summary>
         Friend Async Function ShowWatermarkManagerAsync() As Task
             Dim manager As New WatermarkManagerViewModel()
@@ -7163,6 +7164,33 @@ Namespace ViewModels
                 If DialogWatermarkManager Is manager Then DialogWatermarkManager = Nothing
             End Try
         End Function
+
+        ''' <summary>Die Rueckfrage vor dem Schliessen mit ungespeicherten Aenderungen. Das Fenster liegt
+        ''' solange beiseite und steht danach wieder da, wie es war; bei "Abbrechen" bleibt es dabei.</summary>
+        Private Async Function AskToSaveWatermarksAsync() As Task
+            Dim manager = _dialogCompletion
+            Dim choice = SaveChangesDialogResult.Cancelled
+            Await AskWithDialogSetAsideAsync(
+                Async Function()
+                    choice = Await ShowSaveChangesAsync(LocalizationService.T("Änderungen speichern"),
+                                                        LocalizationService.T("Es gibt ungespeicherte Änderungen. Möchtest du sie speichern?"))
+                    Return False
+                End Function)
+            If _dialogCompletion IsNot manager Then Return
+            If choice = SaveChangesDialogResult.Save Then
+                ConfirmDialog()
+            ElseIf choice = SaveChangesDialogResult.Discard Then
+                CompleteDialog(Nothing)
+            End If
+        End Function
+
+        Private Async Sub AskToSaveWatermarks()
+            Try
+                Await AskToSaveWatermarksAsync()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("MainWindow.AskToSaveWatermarks", ex)
+            End Try
+        End Sub
 
         ' ---------------------------------------------------------------- Katalog und Dateien
 
@@ -7933,6 +7961,11 @@ Namespace ViewModels
             Dim previous = _dialogCompletion
             _dialogCompletion = Nothing
             previous?.TrySetResult(Nothing)
+            ' War der alte eine Rueckfrage ueber einem beiseitegelegten Dialog, steht der eben wieder da
+            ' (AskWithDialogSetAsideAsync). Auch er weicht, sonst wartete sein Ablauf fuer immer.
+            Dim behind = _dialogCompletion
+            _dialogCompletion = Nothing
+            behind?.TrySetResult(Nothing)
 
             _dialogCompletion = New TaskCompletionSource(Of String)()
             _dialogConfirmNeedsFocus = False
@@ -8058,6 +8091,11 @@ Namespace ViewModels
             ' Phase etwas anderes (siehe CancelModelDialog).
             If DialogShowsModelDownload AndAlso _dialogCompletion IsNot Nothing Then
                 CancelModelDialog()
+                Return
+            End If
+            If DialogShowsWatermarkManager AndAlso _dialogCompletion IsNot Nothing AndAlso
+               _dialogWatermarkManager IsNot Nothing AndAlso _dialogWatermarkManager.HasUnsavedChanges() Then
+                AskToSaveWatermarks()
                 Return
             End If
             CompleteDialog(Nothing)
