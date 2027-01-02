@@ -96,6 +96,7 @@ Namespace Views
             ("InputSection", Function() New Settings.InputSectionView()),
             ("EditorSection", Function() New Settings.EditorSectionView()),
             ("FilmstripSection", Function() New Settings.FilmstripSectionView()),
+            ("TitleBarSection", Function() New Settings.TitleBarSectionView()),
             ("InfoPanelSection", Function() New Settings.InfoPanelSectionView()),
             ("GallerySection", Function() New Settings.GallerySectionView()),
             ("ViewerSection", Function() New Settings.ViewerSectionView()),

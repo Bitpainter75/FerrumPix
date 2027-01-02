@@ -7794,6 +7794,9 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Peringkat, label, dan kata kunci dapat diatur di bilah sisi. Jika Anda menyimpannya di tempat lain, keluarkan dari sini.</value>
   </data>
+  <data name="Titelleiste_b4dd92f7" xml:space="preserve">
+    <value>Bilah judul</value>
+  </data>
   <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
     <value>Data pemotretan di bilah judul</value>
   </data>

@@ -7794,6 +7794,9 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Hodnocení, štítek a klíčová slova lze nastavit v panelu. Kdo je vede jinde, odebere je zde.</value>
   </data>
+  <data name="Titelleiste_b4dd92f7" xml:space="preserve">
+    <value>Záhlaví okna</value>
+  </data>
   <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
     <value>Data pořízení v záhlaví okna</value>
   </data>

@@ -7794,6 +7794,9 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Bedømmelse, etiket og nøgleord kan sættes i panelet. Holder du dem et andet sted, tager du dem væk her.</value>
   </data>
+  <data name="Titelleiste_b4dd92f7" xml:space="preserve">
+    <value>Titellinje</value>
+  </data>
   <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
     <value>Optagelsesdata i titellinjen</value>
   </data>

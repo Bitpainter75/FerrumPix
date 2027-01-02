@@ -382,6 +382,9 @@
                     <!-- Der Filmstreifen in Viewer, Vollbild und Editor. -->
                     <Border x:Name="FilmstripSection" Classes="section">
                     </Border>
+                    <!-- Was oben im Fenster hinter dem Dateinamen steht. -->
+                    <Border x:Name="TitleBarSection" Classes="section">
+                    </Border>
                     <!-- Alles zur Info-Leiste steht HIER zusammen, fuer alle drei Ansichten: wer sie
                          einrichten wollte, musste vorher den Dialog dreimal durchsuchen. -->
                     <Border x:Name="InfoPanelSection" Classes="section">

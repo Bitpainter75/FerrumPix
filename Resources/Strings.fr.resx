@@ -7754,6 +7754,9 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>La note, l'étiquette et les mots-clés se règlent dans le panneau. Si vous les gérez ailleurs, retirez-les ici.</value>
   </data>
+  <data name="Titelleiste_b4dd92f7" xml:space="preserve">
+    <value>Barre de titre</value>
+  </data>
   <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
     <value>Données de prise de vue dans la barre de titre</value>
   </data>

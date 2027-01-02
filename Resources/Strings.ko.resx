@@ -7794,6 +7794,9 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>별점, 라벨, 키워드는 사이드바에서 정할 수 있습니다. 다른 곳에서 관리한다면 여기에서 빼세요.</value>
   </data>
+  <data name="Titelleiste_b4dd92f7" xml:space="preserve">
+    <value>제목 표시줄</value>
+  </data>
   <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
     <value>제목 표시줄의 촬영 정보</value>
   </data>
