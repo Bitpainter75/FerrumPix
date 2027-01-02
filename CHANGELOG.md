@@ -67,6 +67,9 @@
 - **Prints and collages follow the gallery.** The pictures now appear in the order you see in the gallery, no matter in which
   order you clicked them.
 
+- **The editor no longer interrupts you with a server picture.** When you opened a picture from Immich or Nextcloud in the
+  editor and went somewhere else while it was still loading, the editor pulled you back. Now you stay where you are.
+
 - **Helper files from macOS no longer show up as broken pictures.** macOS puts small files starting with `._` next to your
   pictures on USB sticks, memory cards and network shares. FerrumPix now leaves them out everywhere, and entries already
   in the catalog disappear with the next catalog run. The files themselves stay where they are.

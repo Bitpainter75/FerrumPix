@@ -14941,12 +14941,26 @@ Namespace ViewModels
         '''
         ''' Für Immich ist das ein Upload als neues Asset, sofern die Einstellung es erlaubt. Für
         ''' Nextcloud gibt es noch keinen Rückweg; dort bleibt es beim Speichern auf die Platte,
-        ''' obwohl der Server ein Ersetzen erlauben würde (siehe `OFFENE_PUNKTE.md`).</summary>
+        ''' obwohl der Server ein Ersetzen erlauben würde (siehe `OFFENE_PUNKTE.md`).
+        '''
+        ''' Das Laden kann dauern. Wer inzwischen den Ordner gewechselt, eine andere Ansicht geoeffnet
+        ''' oder ein anderes Bild in den Editor geschickt hat, wird nicht mehr dorthin geholt.</summary>
         Private Async Function OpenRemoteItemInEditorAsync(item As ImageItem) As Task
+            _remoteEditorOpenRun += 1
+            Dim run = _remoteEditorOpenRun
+            Dim startMode = _mainVm.CurrentMode
+            ' Jeder Wechsel von Ordner, Album oder Suche bricht dieses Zeichen ab.
+            Dim startView = _thumbnailLoadCts.Token
+            Dim sameView = Function() run = _remoteEditorOpenRun AndAlso Not startView.IsCancellationRequested
+            Dim stillWanted = Function() sameView() AndAlso _mainVm.CurrentMode = startMode
             IsLoading = True
             StatusText = LocalizationService.T("Lade Bild aus Immich…")
             Try
                 Dim localPath = Await item.EnsureLocalOriginalAsync()
+                If Not stillWanted() Then
+                    If sameView() Then StatusText = ""
+                    Return
+                End If
                 If String.IsNullOrEmpty(localPath) Then
                     StatusText = LocalizationService.T("Bild konnte nicht aus Immich geladen werden")
                     Return
@@ -14957,6 +14971,10 @@ Namespace ViewModels
                 If item.IsNextcloudAsset AndAlso String.IsNullOrEmpty(item.NextcloudPath) Then
                     Dim info = Await NextcloudService.GetInfoAsync(item.NextcloudFileId)
                     If info IsNot Nothing Then item.ApplyNextcloudMetadata(info)
+                    If Not stillWanted() Then
+                        If sameView() Then StatusText = ""
+                        Return
+                    End If
                 End If
                 ' NICHT "nextcloudOrigin": VB unterscheidet keine Gross-/Kleinschreibung, der Name
                 ' verdeckte damit den TYP NextcloudOrigin.
@@ -14972,11 +14990,16 @@ Namespace ViewModels
                                                 immichAlbumId:=sourceAlbumId,
                                                 nextcloudSource:=itemOrigin,
                                                 displayFileName:=item.FileName)
-                StatusText = ""
+                If sameView() Then StatusText = ""
             Finally
-                IsLoading = False
+                ' Eine inzwischen geoeffnete Ansicht hat ihre eigene Ladeanzeige.
+                If sameView() Then IsLoading = False
             End Try
         End Function
+
+        ''' <summary>Zaehlt die Auftraege an <see cref="OpenRemoteItemInEditorAsync"/>: nur der letzte
+        ''' darf den Editor oeffnen.</summary>
+        Private _remoteEditorOpenRun As Integer
 
         ''' <summary>Öffnet ein Serverbild im Betrachter als Sitzung: der Filmstreifen zeigt alle
         ''' Serverbilder der aktuellen Ansicht (Pseudo-Pfade), das Original wird on-demand geladen.</summary>
