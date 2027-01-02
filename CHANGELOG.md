@@ -59,8 +59,8 @@
   external drive could not be reached there.
 
 - **A stacked RAW and JPEG stay together.** When a RAW and its JPEG are stacked, a keyword you set in the viewer now goes to
-  both files, and renaming one picture or many gives both the same new name. If the name is taken for one of them, nothing is
-  renamed.
+  both files, deleting in the viewer deletes both and lists them first, and renaming one picture or many gives both the same
+  new name. If the name is taken for one of them, nothing is renamed.
 
 - **Prints and collages follow the gallery.** The pictures now appear in the order you see in the gallery, no matter in which
   order you clicked them.

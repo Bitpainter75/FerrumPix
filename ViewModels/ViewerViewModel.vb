@@ -163,14 +163,17 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Loescht, was ein Eintrag meint. Eine Datei ohne zusaetzliche Variante geht den
-        ''' gewoehnlichen Weg (Papierkorb, Rueckfrage). Sonst wird die VARIANTE geloescht, mit dem
+        ''' gewoehnlichen Weg (Papierkorb, Rueckfrage), bei einem zugeklappten RAW+JPEG-Paar samt der
+        ''' verborgenen Datei wie in der Galerie; die Rueckfrage nennt dann beide. Sonst wird die VARIANTE geloescht, mit dem
         ''' Ablauf der Galerie: die Datei bleibt, und war es die Standardvariante, rueckt die erste
         ''' zusaetzliche auf. <paramref name="afterDelete"/> kommt in jedem Fall, auch nach einem
         ''' Abbruch; ob der Eintrag noch da ist, sagt danach <see cref="EntryExists"/>.</summary>
         Private Sub DeleteEntry(entry As String, afterDelete As Action)
             Dim file = VariantKey.FileOf(entry)
             If Not VariantKey.IsVariant(entry) AndAlso RawSidecarService.ReadVariants(file).Count = 0 Then
-                _mainVm.RequestDeletePaths({file}, afterDelete)
+                Dim paths = New List(Of String) From {file}
+                paths.AddRange(GalleryViewModel.HiddenPairImages(CollapsedPairTile(file)).Select(Function(i) i.FilePath))
+                _mainVm.RequestDeletePaths(paths, afterDelete, listFileNames:=paths.Count > 1)
                 Return
             End If
             Dim ignored = DeleteVariantEntryAsync(entry, afterDelete)
