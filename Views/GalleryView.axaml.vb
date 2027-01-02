@@ -134,6 +134,17 @@ Namespace Views
             LocalizationService.ApplyTo(_keywordManagerOverlay)
         End Sub
 
+        ''' <summary>Die Flaeche des Dialogs, der gerade in der Galerie offen ist, sonst Nothing.</summary>
+        Friend ReadOnly Property OpenDialogOverlay As Control
+            Get
+                Dim vm = GetVm()
+                If vm Is Nothing Then Return Nothing
+                If vm.IsCollageDialogOpen Then Return _collageDialogOverlay
+                If vm.IsKeywordManagerOpen Then Return _keywordManagerOverlay
+                Return Nothing
+            End Get
+        End Property
+
         Private Sub OnManageKeywordsClick(sender As Object, e As RoutedEventArgs)
             GetVm()?.OpenKeywordManager()
         End Sub
@@ -446,6 +457,7 @@ Namespace Views
             If focused Is Nothing OrElse Object.ReferenceEquals(focused, Me) Then Return
             If PlatformShortcutService.IsInputFieldSource(focused) Then Return
             If IsWithinNamedControl(focused, "FolderTreeView") Then Return
+            If MainWindow.IsWithinOverlay(OpenDialogOverlay, focused) Then Return
             If _spaceOverviewActive Then Return
             Dim mainVm = TryCast(TopLevel.GetTopLevel(Me)?.DataContext, MainWindowViewModel)
             If mainVm IsNot Nothing AndAlso mainVm.IsDialogOpen Then Return
@@ -4015,6 +4027,9 @@ Namespace Views
             Dim vm = GetVm()
             If vm Is Nothing Then Return
             If PlatformShortcutService.IsInputFieldSource(e.Source) Then Return
+            ' Ein offener Dialog liegt in dieser Ansicht: was seine Elemente nicht brauchen, steigt bis
+            ' hierher auf und gehoert nicht den Bildern dahinter.
+            If OpenDialogOverlay IsNot Nothing Then Return
 
             ' IN DER KARTENANSICHT gehoeren Plus, Minus, F, Z und die Pfeile der Karte, auch wenn
             ' der Fokus gerade woanders steht (etwa auf dem Knopf, mit dem sie geoeffnet wurde).

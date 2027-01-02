@@ -947,35 +947,6 @@ Namespace Views
             manager.Focus(Nothing)
         End Sub
 
-        ''' KeyboardNavigation.TabNavigation="Cycle" allein reicht nicht, weil sich die fokussierbaren
-        ''' Elemente über mehrere verschachtelte UserControls (BatchResizeDialogView usw.) verteilen und
-        ''' Avalonia die Tab-Suche dann in die Gallery dahinter eskalieren lässt. Deshalb wird der Fokus
-        ''' hier manuell auf die fokussierbaren Nachfahren des DialogOverlay begrenzt.
-        Private Sub CycleDialogFocus(backwards As Boolean)
-            Dim overlay = _dialogOverlay
-            If overlay Is Nothing Then Return
-
-            Dim focusables = overlay.GetVisualDescendants().
-                OfType(Of Control)().
-                Where(Function(c) c.Focusable AndAlso c.IsEffectivelyEnabled AndAlso c.IsEffectivelyVisible).
-                ToList()
-            If focusables.Count = 0 Then Return
-
-            Dim current = TryCast(TopLevel.GetTopLevel(Me)?.FocusManager?.GetFocusedElement(), Control)
-            Dim index = If(current IsNot Nothing, focusables.IndexOf(current), -1)
-
-            Dim nextIndex As Integer
-            If index < 0 Then
-                nextIndex = If(backwards, focusables.Count - 1, 0)
-            Else
-                nextIndex = index + If(backwards, -1, 1)
-                If nextIndex < 0 Then nextIndex = focusables.Count - 1
-                If nextIndex >= focusables.Count Then nextIndex = 0
-            End If
-
-            focusables(nextIndex).Focus()
-        End Sub
-
         Private Sub WireWindowChrome()
             If Not _usesNativeMacWindowChrome Then
                 WireBtn("MinimizeButton", AddressOf OnMinimizeClick)
@@ -1455,6 +1426,8 @@ Namespace Views
             While control IsNot Nothing
                 Dim box = TryCast(control, ComboBox)
                 If box IsNot Nothing Then Return box.IsDropDownOpen
+                Dim suggestions = TryCast(control, AutoCompleteBox)
+                If suggestions IsNot Nothing Then Return suggestions.IsDropDownOpen
                 control = TryCast(control.Parent, Control)
             End While
             Return False
@@ -1580,6 +1553,7 @@ Namespace Views
                                 e.Handled = True
                                 Return
                             Case AdjustmentPresetKeyResult.PassThrough
+                                e.Handled = Not IsWithinOverlay(_dialogOverlay, e.Source)
                                 Return
                         End Select
                     End If
@@ -1594,6 +1568,7 @@ Namespace Views
                                 e.Handled = True
                                 Return
                             Case AdjustmentPresetKeyResult.PassThrough
+                                e.Handled = Not IsWithinOverlay(_dialogOverlay, e.Source)
                                 Return
                         End Select
                     End If
@@ -1636,10 +1611,11 @@ Namespace Views
                                 e.Handled = True
                             End If
                         Case Key.Tab
-                            CycleDialogFocus(e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                            CycleFocusWithin(_dialogOverlay, e.KeyModifiers.HasFlag(KeyModifiers.Shift))
                             e.Handled = True
                         Case Else
-                            e.Handled = False
+                            ' Was nicht aus dem Dialog kommt, kaeme bei der Ansicht dahinter an.
+                            e.Handled = Not IsWithinOverlay(_dialogOverlay, e.Source)
                     End Select
                     Return
                 End If
@@ -1670,6 +1646,8 @@ Namespace Views
                     e.Handled = True
                     Return
                 End If
+
+                If HandleViewDialogKey(vm, e) Then Return
 
                 ' NIEMAND HAT DEN FOKUS: dann faengt die sichtbare Ansicht ihn auf, und die Taste
                 ' geht an sie. Avalonia setzt den Fokus auf niemanden, sobald das fokussierte

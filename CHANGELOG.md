@@ -55,6 +55,9 @@
   keys still worked on the picture last shown in the viewer: DEL could delete it, F2 rename it, and the rating keys changed it. Now every
   view uses its own keys in fullscreen too, and ESC or F11 only leaves fullscreen.
 
+- **Keys stay in the open dialog.** With a dialog open, the arrow keys, DEL and other shortcuts still worked on the pictures
+  behind it. Now they only reach the dialog, and ESC also closes the dialogs for collages and for managing keywords.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.
