@@ -1316,7 +1316,7 @@ Namespace Services
         End Function
 
         ''' <summary>Zeichnet diese Art ein Bild als Inhalt (Bild, Auswahlkopie, Wasserzeichen mit Bild)?</summary>
-        Private Shared Function IsImageContentKind(kind As String, annotation As ImageAnnotation) As Boolean
+        Friend Shared Function IsImageContentKind(kind As String, annotation As ImageAnnotation) As Boolean
             Select Case kind
                 Case "image", "selectionimage" : Return True
                 Case "watermark" : Return Not String.IsNullOrWhiteSpace(annotation?.ImagePath)

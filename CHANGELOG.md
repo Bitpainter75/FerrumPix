@@ -184,7 +184,11 @@
 
 - **A slider changes only its own value on several objects.** With several objects or a group selected, moving one slider
   gave all of them every adjustment of the last selected object. Now they all get the value you moved and keep the rest.
-  Presets, filters, the *Auto* button and reset still apply as a whole.
+  Presets, filters and reset still apply as a whole.
+
+- **The automatic enhancement works on layers.** With a picture layer selected, *Auto* measured the picture behind it, so
+  the layer often hardly changed. Now it measures the layer itself, and with several selected each one on its own. All other
+  adjustments of the layers stay. *Automatic* in the white balance list works the same way.
 
 - **Painting goes on in the open mask after undo.** After undoing a stroke in a layer mask, the next stroke ended up in a
   new selection next to the mask instead of in the mask, and could even become an extra correction layer.

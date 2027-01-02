@@ -214,6 +214,13 @@ Namespace Services
             adj.Whites = CSng(r.Whites)
             adj.Blacks = CSng(r.Blacks)
             adj.Vibrance = CSng(r.Vibrance)
+            WriteAutoWhiteBalance(adj, r)
+            adj.AdoptToneVersions(before)
+            adj.SettleProfileTableOrder(before.EffectiveProfileTableOrder(), Nothing)
+        End Sub
+
+        ''' <summary>Nur der Weissabgleich davon, mit Aufnahme-Anker als Kelvin-Zahl und Toenung.</summary>
+        Friend Shared Sub WriteAutoWhiteBalance(adj As ImageAdjustments, r As AutoAdjustResult)
             If adj.WhiteBalanceModel >= 2 AndAlso adj.WhiteBalanceAnchorX > 0.0 AndAlso adj.WhiteBalanceAnchorY > 0.0 Then
                 Dim x = adj.WhiteBalanceAnchorX, y = adj.WhiteBalanceAnchorY
                 ' Die Messung zählt Grün positiv, der Regler Magenta, deshalb abgezogen.
@@ -229,9 +236,56 @@ Namespace Services
                 ' Positiv hebt Grün an, am Regler ist positiv Magenta. Von 0 abgezogen, damit keine -0 entsteht.
                 adj.Tint = CSng(0.0 - r.Tint)
             End If
-            adj.AdoptToneVersions(before)
-            adj.SettleProfileTableOrder(before.EffectiveProfileTableOrder(), Nothing)
         End Sub
+
+        ''' <summary>Misst ein Bildobjekt an seinem EIGENEN Inhalt. Gezeichnet wird es allein, an seiner Stelle
+        ''' und ohne das, was nicht sein Bild ist: eigene Anpassungen, Deckkraft, Mischmethode, Kontur,
+        ''' Schatten und Gluehen. Was durchsichtig ist oder unter seiner Maske liegt, zaehlt nicht; laesst die
+        ''' Maske nirgends etwas voll stehen, gilt das Bild ohne sie.
+        ''' <paramref name="context"/> ist das ganze Rezept, <paramref name="item"/> das Objekt darin; beide
+        ''' gehoeren dem Aufrufer allein und werden hier veraendert. <paramref name="width"/> und
+        ''' <paramref name="height"/>: das ganze Bild im Massstab der Messung.</summary>
+        Friend Shared Function AnalyzeObjectAdjustments(item As ImageAnnotation, context As ImageAdjustments,
+                                                        width As Integer, height As Integer) As AutoAdjustResult
+            Dim own = If(item.Adjustments, New ImageAdjustments())
+            item.Adjustments = Nothing
+            item.IsVisible = True
+            item.GroupId = ""
+            item.Opacity = 100
+            item.BlendMode = "Normal"
+            item.StrokeWidth = 0
+            item.ShadowEnabled = False
+            item.GlowEnabled = False
+            Dim iso = AutoIsoOf(item.ImagePath)
+            Dim result = AnalyzeObjectPixels(item, context, width, height, own, iso)
+            If Not result.HasMeasurement AndAlso UsesLayerCoverage(item) Then
+                item.MaskId = ""
+                item.ClipToLayerBelow = False
+                result = AnalyzeObjectPixels(item, context, width, height, own, iso)
+            End If
+            Return result
+        End Function
+
+        Private Shared Function AnalyzeObjectPixels(item As ImageAnnotation, context As ImageAdjustments, width As Integer, height As Integer,
+                                                    own As ImageAdjustments, iso As Double) As AutoAdjustResult
+            ' Nur der Ausschnitt mit dem Objekt: die Messung nimmt Stichproben, ein kleines Objekt auf einer
+            ' grossen leeren Flaeche bekaeme sonst zu wenige. Wie weit ein verzerrtes reicht, sagt erst das Zeichnen.
+            Dim area = New SKRectI(0, 0, width, height)
+            If Not HasWarp(item) Then
+                Dim extent = ComputeAnnotationDirtyRectCore(width, height, TransformAnnotationForGeometry(item, context, width, height))
+                If Not extent.IsEmpty Then area = SKRectI.Intersect(area, extent)
+            End If
+            If area.IsEmpty Then Return New AutoAdjustResult()
+            Using layer = New SKBitmap(New SKImageInfo(area.Width, area.Height, SKColorType.Rgba8888, SKAlphaType.Premul))
+                Using canvas = New SKCanvas(layer)
+                    NoteRasterTarget(canvas, layer)
+                    canvas.Clear(SKColors.Transparent)
+                    DrawAnnotationsOnCanvas(canvas, context, width, height, area.Left, area.Top, area.Width, area.Height,
+                                            New List(Of ImageAnnotation) From {item})
+                End Using
+                Return AnalyzeAutoAdjustments(layer, own, iso:=iso)
+            End Using
+        End Function
 
         ''' <summary>Wie <see cref="AnalyzeAutoAdjustments(SKBitmap)"/>, aber bei einem Filmnegativ am
         ''' UMGEKEHRTEN Bild gemessen.

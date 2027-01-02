@@ -2765,27 +2765,60 @@ Namespace ViewModels
         ''' Zustand der Automatik: die Werte VOR dem Knopfdruck und die, die sie gesetzt hat. Nur damit
         ''' kann der Zurücksetzen-Knopf der Filter-Gruppe „Auto" wieder herausnehmen, ohne die übrige
         ''' Bearbeitung anzufassen (siehe RevertAutoAdjustInternal).
-        Private _autoAdjustActive As Boolean = False
-        ''' <summary>Woran die Automatik gedreht hat: die Kennung des Objekts oder der Korrekturebene, leer
-        ''' beim Bild. Zurueckgenommen wird sie nur dort.</summary>
-        Private _autoAdjustTargetId As String = ""
-        Private _autoAdjustBefore As Double() = Nothing
-        Private _autoAdjustApplied As Double() = Nothing
+        Private NotInheritable Class AutoAdjustState
+            Public Before As Double()
+            Public Applied As Double()
+
+            ''' <summary>Steht von dem, was die Automatik geaendert hat, in <paramref name="values"/> noch
+            ''' etwas? Nach Rueckgaengig nicht mehr, nach Wiederholen wieder. Hat sie nichts geaendert,
+            ''' liegt sie an, bis ihr Merker faellt.</summary>
+            Public Function StillApplies(values As Double()) As Boolean
+                Dim changedAny = False
+                For i = 0 To Applied.Length - 1
+                    If Math.Abs(Applied(i) - Before(i)) < 0.0001 Then Continue For
+                    changedAny = True
+                    If Math.Abs(values(i) - Applied(i)) < 0.0001 Then Return True
+                Next
+                Return Not changedAny
+            End Function
+        End Class
+
+        ''' <summary>Woran die Automatik gedreht hat, je Ziel: die Kennung des Objekts oder der
+        ''' Korrekturebene, leer beim Bild. Zurueckgenommen wird sie nur dort.</summary>
+        Private ReadOnly _autoAdjustStates As New Dictionary(Of String, AutoAdjustState)(StringComparer.Ordinal)
+
+        ''' <summary>Nur waehrend eine Aktion reihum ueber alle Ziele laeuft (ResetOnAllTargets): das, dessen
+        ''' Werte gerade in den Reglern stehen.</summary>
+        Private _loopAdjustTargetId As String = Nothing
 
         ''' <summary>True, solange die automatische Bildverbesserung anliegt - der „Auto"-Knopf im
         ''' Filter-Panel zeigt sich dann als aktiv.</summary>
         Public ReadOnly Property IsAutoAdjustApplied As Boolean
             Get
-                Return _autoAdjustActive AndAlso String.Equals(_autoAdjustTargetId, CurrentAdjustTargetId(), StringComparison.Ordinal)
+                Dim state As AutoAdjustState = Nothing
+                Return _autoAdjustStates.TryGetValue(CurrentAdjustTargetId(), state) AndAlso state.StillApplies(CurrentAutoAdjustValues())
             End Get
         End Property
 
         ''' <summary>Was die Regler gerade bedienen: die Kennung des Objekts oder der Korrekturebene, leer
         ''' beim Bild.</summary>
         Private Function CurrentAdjustTargetId() As String
+            If _loopAdjustTargetId IsNot Nothing Then Return _loopAdjustTargetId
             If IsObjectAdjustModeActive() Then Return ObjectIdAt(_objectAdjustIndex)
             Return If(IsSelectionAdjustModeActive(), _selectionAdjustLayerId, "")
         End Function
+
+        ''' <summary>Merkt sich fuer ein Ziel, was die Automatik an ihm geaendert hat. Liegt sie dort schon
+        ''' an, bleibt der Stand vor dem ERSTEN Druck: ein zweiter darf ihn nicht mit den Werten der
+        ''' Automatik überschreiben, sonst führte der Zurücksetzen-Knopf danach nirgendwohin.</summary>
+        Private Sub NoteAutoAdjust(targetId As String, before As Double(), applied As Double())
+            Dim state As AutoAdjustState = Nothing
+            If Not _autoAdjustStates.TryGetValue(targetId, state) OrElse Not state.StillApplies(before) Then
+                state = New AutoAdjustState With {.Before = before}
+                _autoAdjustStates(targetId) = state
+            End If
+            state.Applied = applied
+        End Sub
 
         ''' Die Regler, die die Automatik setzt - IMMER in dieser Reihenfolge. Die beiden letzten
         ''' gehören zum Weißabgleich mit Anker: dort schreibt die Automatik in die Kelvin-Zahl,
@@ -2806,13 +2839,8 @@ Namespace ViewModels
             _vibrance = values(6)
             _temperature = values(7)
             _tint = values(8)
-            ' Älterer Schnappschuss ohne die beiden Weißabgleichsfelder: dann bleibt es bei dem,
-            ' was steht. Der Fall kann nur innerhalb einer Sitzung auftreten, gespeichert wird
-            ' dieses Feld nicht - der Wächter kostet aber nichts und verhindert einen Absturz.
-            If values.Length > 10 Then
-                _whiteBalanceKelvin = values(9)
-                _whiteBalanceKelvinTint = values(10)
-            End If
+            _whiteBalanceKelvin = values(9)
+            _whiteBalanceKelvinTint = values(10)
             ShowWhiteBalanceName()
             RaiseLightPropertiesChanged()
             Me.RaisePropertyChanged(NameOf(Vibrance))
@@ -2821,11 +2849,23 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Tint))
         End Sub
 
-        Private Sub ClearAutoAdjustState()
-            If Not _autoAdjustActive AndAlso _autoAdjustBefore Is Nothing Then Return
-            _autoAdjustActive = False
-            _autoAdjustBefore = Nothing
-            _autoAdjustApplied = Nothing
+        ''' <summary>Die Automatik gilt an dem, was die Regler bedienen, nicht mehr.</summary>
+        ''' <param name="everywhere">An keinem Ziel mehr: ein anderes Bild oder alles zurueckgesetzt.</param>
+        Private Sub ClearAutoAdjustState(Optional everywhere As Boolean = False)
+            If _autoAdjustStates.Count = 0 Then Return
+            If everywhere Then
+                _autoAdjustStates.Clear()
+            ElseIf _loopAdjustTargetId Is Nothing AndAlso IsObjectAdjustModeActive() Then
+                For Each index In ObjectAdjustTargetIndices()
+                    _autoAdjustStates.Remove(ObjectIdAt(index))
+                Next
+            ElseIf _loopAdjustTargetId Is Nothing AndAlso IsSelectionAdjustModeActive() Then
+                For Each id In AdjustmentTargetIds()
+                    _autoAdjustStates.Remove(id)
+                Next
+            Else
+                _autoAdjustStates.Remove(CurrentAdjustTargetId())
+            End If
             Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
         End Sub
 
@@ -2836,23 +2876,17 @@ Namespace ViewModels
         ''' fremde Bearbeitung verwirft.</summary>
         Private Sub RevertAutoAdjustInternal()
             ' Die Regler eines anderen Ziels hat die Automatik nicht angefasst.
-            If _autoAdjustActive AndAlso Not IsAutoAdjustApplied Then Return
-            If Not _autoAdjustActive OrElse _autoAdjustBefore Is Nothing OrElse _autoAdjustApplied Is Nothing Then
-                ClearAutoAdjustState()
-                Return
-            End If
+            Dim state As AutoAdjustState = Nothing
+            If Not _autoAdjustStates.TryGetValue(CurrentAdjustTargetId(), state) Then Return
             Dim values = CurrentAutoAdjustValues()
-            ' Nur so weit, wie ALLE DREI reichen. Der Schnappschuss kann kuerzer sein als die
-            ' heutige Liste - genau den Fall faengt WriteAutoAdjustValues weiter oben schon ab
-            ' (er entstand, als die beiden Weissabgleichsfelder dazukamen). Hier fehlte der
-            ' Waechter, und der Zurueckzieher lief dann in einen Indexfehler statt einfach das
-            ' stehen zu lassen, wozu der Schnappschuss nichts sagt.
-            Dim commonLength = Math.Min(values.Length, Math.Min(_autoAdjustApplied.Length, _autoAdjustBefore.Length))
-            For i = 0 To commonLength - 1
-                If Math.Abs(values(i) - _autoAdjustApplied(i)) < 0.0001 Then values(i) = _autoAdjustBefore(i)
-            Next
-            WriteAutoAdjustValues(values)
-            ClearAutoAdjustState()
+            If state.StillApplies(values) Then
+                For i = 0 To values.Length - 1
+                    If Math.Abs(values(i) - state.Applied(i)) < 0.0001 Then values(i) = state.Before(i)
+                Next
+                WriteAutoAdjustValues(values)
+            End If
+            _autoAdjustStates.Remove(CurrentAdjustTargetId())
+            Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
         End Sub
 
         ''' <summary>Die Messung hinter dem Knopf "Auto" und dem Eintrag "Automatisch" der
@@ -2900,7 +2934,16 @@ Namespace ViewModels
             End If
         End Sub
 
+        ''' <summary>Der Knopf "Auto": misst und stellt die Grundregler an dem ein, was markiert ist. Markierte
+        ''' Objekte gehen ueber <see cref="ApplyAutoToMarkedObjects"/>; hier das Bild und die markierten
+        ''' Korrekturebenen, beide mit der Messung des Bildes. Mehrere Ebenen bekommen die neun Regler der
+        ''' Automatik, ihre uebrigen behaelt jede.</summary>
         Public Sub ApplyAutoAdjustments()
+            Dim objectIds = LookTargetObjectIds()
+            If objectIds.Count > 0 Then
+                ApplyAutoToMarkedObjects(objectIds)
+                Return
+            End If
             Dim source = GetPreviewSource()
             Dim measured = MeasureAutoAdjustments(source, GetCurrentAdjustments(), _currentImagePath, _exposureShapeVersion)
             If measured Is Nothing OrElse Not measured.HasMeasurement Then
@@ -2909,32 +2952,31 @@ Namespace ViewModels
             End If
 
             PushUndo(LocalizationService.T("Automatisch angepasst"))
-            ' Beim ERSTEN „Auto" den Stand davor merken - ein zweiter Knopfdruck darf ihn nicht mit
-            ' den Werten der Automatik überschreiben, sonst führte der Zurücksetzen-Knopf danach
-            ' nirgendwohin.
-            If Not IsAutoAdjustApplied Then _autoAdjustBefore = CurrentAutoAdjustValues()
+            Dim setSliders = Sub()
+                                 Dim before = CurrentAutoAdjustValues()
+                                 Exposure = measured.Exposure
+                                 Contrast = measured.Contrast
+                                 Highlights = measured.Highlights
+                                 ShadowsLevel = measured.ShadowsLevel
+                                 Whites = measured.Whites
+                                 Blacks = measured.Blacks
+                                 Vibrance = measured.Vibrance
+                                 SetMeasuredWhiteBalance(measured)
+                                 ShowWhiteBalanceName()
+                                 NoteAutoAdjust(CurrentAdjustTargetId(), before, CurrentAutoAdjustValues())
+                             End Sub
             ' Ein Undo-Schritt für den ganzen Vorgang: PushUndo hat den Stand schon gesichert, die
             ' neun Setter dürfen nicht jeder noch einen eigenen Schritt anlegen.
             _suppressUndoCapture = True
             Try
-                SetWholeObjectSet(Sub()
-                                      Exposure = measured.Exposure
-                                      Contrast = measured.Contrast
-                                      Highlights = measured.Highlights
-                                      ShadowsLevel = measured.ShadowsLevel
-                                      Whites = measured.Whites
-                                      Blacks = measured.Blacks
-                                      Vibrance = measured.Vibrance
-                                      SetMeasuredWhiteBalance(measured)
-                                      ShowWhiteBalanceName()
-                                  End Sub)
+                If IsSelectionAdjustModeActive() AndAlso AdjustmentTargetIds().Count > 1 Then
+                    ResetOnAllTargets(setSliders)
+                Else
+                    SetWholeObjectSet(setSliders)
+                End If
             Finally
                 _suppressUndoCapture = False
             End Try
-
-            _autoAdjustApplied = CurrentAutoAdjustValues()
-            _autoAdjustActive = True
-            _autoAdjustTargetId = CurrentAdjustTargetId()
             Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
 
             RaiseLightPropertiesChanged()
@@ -2942,9 +2984,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Temperature))
             Me.RaisePropertyChanged(NameOf(Tint))
             RaiseResetButtonStateChanged()
-            StatusText = If(measured.IsNeutral(),
-                            LocalizationService.T("Das Bild steht bereits gut - nichts zu verbessern"),
-                            LocalizationService.T("Automatisch verbessert"))
+            ShowAutoAdjustNotice(measured.IsNeutral())
             SchedulePreviewForCurrentTarget()
         End Sub
 
@@ -7705,7 +7745,8 @@ Namespace ViewModels
 
         ''' <summary>Der Eintrag "Automatisch" der Liste: dieselbe Messung wie der Knopf "Auto", gesetzt
         ''' wird nur der Weissabgleich, in einem Verlaufsschritt. Ergibt sie keinen Ausschlag, steht
-        ''' danach "Wie Aufnahme".
+        ''' danach "Wie Aufnahme". Markierte Objekte werden an ihrem eigenen Inhalt gemessen
+        ''' (ApplyAutoWhiteBalanceToMarkedObjects).
         '''
         ''' Gemessen wird im Hintergrund an einer KOPIE der Vorschauquelle: das Original gibt der Editor
         ''' beim naechsten Render frei. Die Liste nennt solange schon "Automatisch". Steht dort danach
@@ -7713,6 +7754,10 @@ Namespace ViewModels
         ''' Bild offen, gilt die Messung nicht mehr.</summary>
         ''' <param name="previousName">Was die Liste vor der Wahl nannte, fuer den Verlaufsschritt.</param>
         Private Async Function ApplyAutoWhiteBalanceAsync(previousName As String) As Task
+            If IsObjectAdjustModeActive() AndAlso LookTargetObjectIds().Count > 0 Then
+                ApplyAutoWhiteBalanceToMarkedObjects(previousName)
+                Return
+            End If
             Dim imagePath = _currentImagePath
             Dim measured As ImageProcessor.AutoAdjustResult = Nothing
             Try
@@ -7754,9 +7799,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Temperature))
             Me.RaisePropertyChanged(NameOf(Tint))
             RaiseResetButtonStateChanged()
-            If measured.Temperature = 0 AndAlso measured.Tint = 0 Then
-                StatusText = LocalizationService.T("Das Bild steht bereits gut - nichts zu verbessern")
-            End If
+            If measured.Temperature = 0 AndAlso measured.Tint = 0 Then ShowAutoAdjustNotice(neutral:=True)
             SchedulePreviewForCurrentTarget()
         End Function
 
@@ -30893,7 +30936,7 @@ Namespace ViewModels
                 End Try
             End If
             ' Der Knopf der Automatik gilt nur an dem Ziel, an dem sie gedreht hat.
-            If _autoAdjustActive Then Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
+            If _autoAdjustStates.Count > 0 Then Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
             Finally
                 ResumeLayerRowRebuild()
             End Try
@@ -31167,7 +31210,7 @@ Namespace ViewModels
 
         Private Sub ResetAdjustmentsInternal(Optional resetEditorUi As Boolean = False)
             EndPresetAmount()
-            ClearAutoAdjustState()
+            ClearAutoAdjustState(everywhere:=True)
             ' Ein noch ausstehender Neuaufbau aus einem Objektivregler gehoert zum alten Stand.
             CancelPendingLensRebuild()
             ' ARBEITSBILD (Stufe D): Zurücksetzen entfernt auch gebackene Striche/Retusche -
@@ -31524,7 +31567,7 @@ Namespace ViewModels
 
         Private Sub ResetEditorUiStateForNewImage(Optional resetTool As Boolean = False)
             ' Gemessene Werte gehören zu GENAU DIESEM Bild - beim Bildwechsel gilt keine Automatik mehr.
-            ClearAutoAdjustState()
+            ClearAutoAdjustState(everywhere:=True)
             ' STRG+H gilt nur fuer das Bild, an dem man gerade arbeitet.
             IsSelectionOverlayHidden = False
             If resetTool Then
@@ -35274,6 +35317,7 @@ Namespace ViewModels
                     Dim own = _annotations(index).Adjustments
                     ' Ohne eigene Werte gibt es nichts zurueckzusetzen; der Anker muss wieder in die Regler.
                     If own Is Nothing AndAlso index <> anchor Then Continue For
+                    _loopAdjustTargetId = ObjectIdAt(index)
                     SessionSliderVersions = SliderVersions.Current()
                     Dim loaded = BuildAdjustmentsFromFields()
                     loaded.CopyPixelAdjustmentsFrom(If(own, New ImageAdjustments()))
@@ -35284,6 +35328,7 @@ Namespace ViewModels
                 Next
                 RememberObjectAdjustStart()
             Finally
+                _loopAdjustTargetId = Nothing
                 _objectAdjustSwapInProgress = False
                 _suppressUndoCapture = suppressedBefore
             End Try
@@ -35294,7 +35339,7 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Dasselbe fuer mehrere markierte Korrekturebenen. Die fuehrende kommt zuletzt in die Regler
-        ''' und bleibt dort.</summary>
+        ''' und bleibt dort. Auf demselben Weg setzt die Automatik ihre Regler in jede.</summary>
         Private Sub ResetOnAllLayers(reset As Action)
             Dim targets = AdjustmentTargetIds()
             Dim leading = _selectionAdjustLayerId
@@ -35308,6 +35353,7 @@ Namespace ViewModels
                 _layerAdjustWholeSet = False
                 _selectionAdjustSwapInProgress = True
                 For Each id In targets.Where(Function(t) t <> leading).Append(leading)
+                    _loopAdjustTargetId = id
                     ' ApplyAdjustments ersetzt die Ebenen durch Kopien: jedes Mal neu suchen.
                     Dim find = Function() _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = id)
                     Dim own = find()?.Adjustments
@@ -35319,6 +35365,7 @@ Namespace ViewModels
                     If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(BuildAdjustmentsFromFields().ExtractPixelAdjustments(), own)
                 Next
             Finally
+                _loopAdjustTargetId = Nothing
                 _selectionAdjustSwapInProgress = False
                 _suppressUndoCapture = suppressedBefore
             End Try
