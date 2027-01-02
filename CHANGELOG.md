@@ -104,3 +104,6 @@
 - **An open layer mask no longer turns into a correction layer.** When you deselected the layer or group while its mask was
   open and then switched to an adjustment tool, a correction layer with a second mask appeared. Now the mask is closed,
   and the sliders work on the picture.
+
+- **DEL closes the open mask of a layer first.** In the mask tool the key deleted the layer together with its mask, and a
+  selection stayed on the picture. Now the first press closes the mask and the second deletes the layer, as with a group.

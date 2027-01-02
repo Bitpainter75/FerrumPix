@@ -4039,6 +4039,7 @@ Namespace ViewModels
             End If
             ' Nach dem Uebernehmen stehen Kopien in der Liste, siehe CommitObjectAdjustModeAndRefresh.
             victims = CommitObjectAdjustModeAndRefresh(victims)
+            CloseOpenMasksOf(victims)
             PushUndo(LocalizationService.T("Objekte gelöscht"))
             ReanchorStackedCorrectionsBeforeRemoval(victims)
             Dim dirty = SKRectI.Empty
@@ -4371,8 +4372,8 @@ Namespace ViewModels
         '''    darauf eine Auswahl aufzieht, meint mit Entf diese Auswahl und nicht die Ebene.
         ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile), bei
         '''    mehreren markierten Objekten alle auf einmal, wie "Objekte loeschen" im Menue.
-        '''    Nicht, solange im Maskenwerkzeug die Maske einer markierten GRUPPE offen ist: dort meint
-        '''    Entf die Maske, und ein Druck naehme sonst Mitglieder mit.
+        '''    Nicht, solange im Maskenwerkzeug die Maske der markierten Gruppe oder eines markierten
+        '''    Objekts offen ist: dort meint Entf die Maske, erst der naechste Druck die Ebene.
         ''' 3. Eine Maske ist zwar eine Auswahl, aber keine, deren Inhalt man loescht - sie wird
         '''    aufgehoben.
         ''' 4. Erst ganz zuletzt die BILDDATEI. Ist ein Pfad angefangen, bleiben Ebene und Datei stehen.
@@ -4386,7 +4387,7 @@ Namespace ViewModels
                 EraseSelection()
             ElseIf IsAwaitingPathPoints Then
                 Return
-            ElseIf IsEditingSelectedGroupMask() Then
+            ElseIf IsEditingSelectedLayerMask() Then
                 ClearSelection()
             ElseIf HasMultiAnnotationSelection Then
                 DeleteSelectedAnnotationsCommand.Execute(Nothing)
@@ -4399,11 +4400,25 @@ Namespace ViewModels
             End If
         End Sub
 
-        ''' <summary>Liegt im Maskenwerkzeug gerade die Maske der markierten Gruppe offen?</summary>
-        Private Function IsEditingSelectedGroupMask() As Boolean
-            If _currentTool <> EditorTool.Mask OrElse Not _hasActiveSelection OrElse _editingLayerMaskId = "" Then Return False
-            Return String.Equals(SelectedGroupForProperties()?.MaskId, _editingLayerMaskId, StringComparison.Ordinal)
+        ''' <summary>Liegt im Maskenwerkzeug gerade die Maske eines markierten Objekts oder seiner Gruppe
+        ''' offen? Gefragt wird nach den Objekten, nicht nach der Kopfzeile: nach Rueckgaengig sind die
+        ''' Mitglieder markiert, die Zeile der Gruppe nicht.</summary>
+        Private Function IsEditingSelectedLayerMask() As Boolean
+            If _currentTool <> EditorTool.Mask OrElse Not _hasActiveSelection Then Return False
+            If IsOpenLayerMask(SelectedGroupForProperties()?.MaskId) Then Return True
+            Return SelectedAnnotations.Any(Function(a) a IsNot Nothing AndAlso
+                (IsOpenLayerMask(a.MaskId) OrElse AnnotationGroupChain(a.GroupId).Any(Function(g) IsOpenLayerMask(g.MaskId))))
         End Function
+
+        ''' <summary>Schliesst die offene Maske, wenn sie einem dieser Objekte oder einer ihrer Gruppen
+        ''' gehoert. VOR dem Schritt im Verlauf gerufen: sonst kaeme mit Rueckgaengig die Arbeitskopie als
+        ''' freie Auswahl zurueck.</summary>
+        Private Sub CloseOpenMasksOf(targets As IEnumerable(Of ImageAnnotation))
+            For Each target In targets.Where(Function(a) a IsNot Nothing).ToList()
+                CloseOpenLayerMask(target.MaskId)
+                CloseOpenLayerMasksOfGroups(AnnotationGroupChain(target.GroupId).Select(Function(g) g.Id).ToList())
+            Next
+        End Sub
 
         ''' <summary>ENTF fuer das, was auf der Buehne markiert oder in Arbeit ist: der letzte Punkt
         ''' eines Pfad-Entwurfs, das markierte Licht, die gefasste oder zuletzt gesetzte
@@ -33601,6 +33616,7 @@ Namespace ViewModels
         Private Sub DeleteAnnotationAt(index As Integer)
             If index < 0 OrElse index >= _annotations.Count Then Return
             CommitObjectAdjustModeToModel()
+            CloseOpenMasksOf({_annotations(index)})
             PushUndo(LocalizationService.T("Ebene gelöscht"))
             ' Rect VOR dem Entfernen erfassen - danach ist das Objekt weg.
             Dim deletedRect = ComputeSceneDirtyRectFor(_annotations(index))
