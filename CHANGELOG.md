@@ -161,6 +161,10 @@
 - **The mask of a copy moves with the copy.** When you duplicated or pasted an object or a group, the copy was placed a
   little to the side, but its mask stayed in the old place. Now it covers the same part of the copy as of the original.
 
+- **Undo leaves no empty correction layer behind.** When you switched from a selection or mask to an adjustment tool, a
+  layer appeared, and CTRL+Z left it there empty or even added one. Now only the selection is left, and the layer comes back with
+  redo or the next slider you move.
+
 - **An open layer mask no longer turns into a correction layer.** When you deselected the layer or group while its mask was
   open and then switched to an adjustment tool, a correction layer with a second mask appeared. Now the mask is closed,
   and the sliders work on the picture.

@@ -6318,6 +6318,8 @@ Namespace ViewModels
         ''' Auswahl bereits zu einer Ebene, ist die fertige Maske gegenstandslos.</param>
         Private Function PromoteActiveSelectionToLayer(Optional preparedMask As ImageMask = Nothing) As MaskedAdjustmentLayer
             If Not _hasActiveSelection Then Return Nothing
+            ' Bedienen die Regler die Auswahl schon, deren Ebene aber noch aussteht, ist es DIESE Ebene.
+            AdoptDeferredSelectionLayer(always:=True)
             ' 1. Bewusst im Panel gewählte Ebene (deren Maske gerade bearbeitet wird).
             Dim edited = LayerForEditedMask()
             If edited IsNot Nothing Then

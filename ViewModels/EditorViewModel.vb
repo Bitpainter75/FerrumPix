@@ -24646,6 +24646,7 @@ Namespace ViewModels
         ''' bisher _hasChanges - wer nur umschaltete, bekam beim Verlassen den "Ungespeichert?"-Dialog,
         ''' und "Speichern" re-kodierte dann ein unbearbeitetes JPEG in-place.
         Private Sub SchedulePreviewUpdate(Optional markDirty As Boolean = True)
+            AdoptDeferredSelectionLayer()
             ' JEDE Rezeptaenderung macht eine liegende Live-Vorschau ungueltig: sie ist auf dem
             ' alten Bildstand gerechnet. Sie stehen zu lassen hiesse, ueber dem gerade geaenderten
             ' Bild eine Fassung von vorhin zu zeigen - und die Aenderung waere unsichtbar. Hier ist
@@ -28550,6 +28551,7 @@ Namespace ViewModels
         ''' bleibt davon unberührt.</remarks>
         Private Function GetCurrentAdjustments(Optional forPreview As Boolean = False,
                                                Optional includeEditorOverlayAnnotations As Boolean = False) As ImageAdjustments
+            AdoptDeferredSelectionLayer()
             Dim adj = BuildAdjustmentsFromFields(forPreview, includeEditorOverlayAnnotations)
             If IsObjectAdjustModeActive() Then
                 Dim objectValues = adj.ExtractPixelAdjustments()
@@ -29966,6 +29968,8 @@ Namespace ViewModels
             _suppressUndoCapture = True
             Try
                 Dim openMaskId = LastOpenLayerMaskId()
+                ' ESC im Zug stellt genau den Stand beim Druck her.
+                If Not _undoingGesture Then DropUntouchedAutomaticLayers(entry.Adjustments, _redoStack.Peek().Adjustments)
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=Not _undoingGesture)
                 ReopenLayerMaskAfterHistoryStep(openMaskId, entry.OpenMaskId)
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
@@ -29980,7 +29984,7 @@ Namespace ViewModels
             RestoreWarpSession(entry.WarpSession)
             RestoreSelectedStraightTextAnnotation(selectedTextId, selectedTextIndex, idsBeforeStep)
             RestoreObjectSelectionAfterHistoryStep(selectionBeforeStep)
-            RefreshSelectionAdjustMode(If(SameSelectionAndLayer(_redoStack.Peek().Adjustments, entry.Adjustments, adjustedLayerId), adjustedLayerId, ""))
+            RefreshSelectionAdjustMode(If(SameSelectionAndLayer(_redoStack.Peek().Adjustments, entry.Adjustments, adjustedLayerId), adjustedLayerId, ""), afterHistoryStep:=True)
             If entry.Patch IsNot Nothing AndAlso _workingImage.RevertPatch(entry.Patch) Then
                 OnWorkingImageRegionChanged(entry.Patch.Rect)
             End If
@@ -30244,7 +30248,7 @@ Namespace ViewModels
             RestoreWarpSession(entry.WarpSession)
             RestoreSelectedStraightTextAnnotation(selectedTextId, selectedTextIndex, idsBeforeStep)
             RestoreObjectSelectionAfterHistoryStep(selectionBeforeStep)
-            RefreshSelectionAdjustMode(If(SameSelectionAndLayer(_undoStack.Peek().Adjustments, entry.Adjustments, adjustedLayerId), adjustedLayerId, ""))
+            RefreshSelectionAdjustMode(If(SameSelectionAndLayer(_undoStack.Peek().Adjustments, entry.Adjustments, adjustedLayerId), adjustedLayerId, ""), afterHistoryStep:=True)
             If entry.Patch IsNot Nothing AndAlso _workingImage.ReapplyPatch(entry.Patch) Then
                 OnWorkingImageRegionChanged(entry.Patch.Rect)
             End If
@@ -31370,6 +31374,8 @@ Namespace ViewModels
             _imagePixelAdjustments = Nothing
             _selectionAdjustLayerId = ""
             _selectionImagePixelAdjustments = Nothing
+            _deferredSelectionLayer = Nothing
+            _automaticSelectionLayers.Clear()
             _negativeEnabled = False
             _negativeMonochrome = False
             _negativeBaseColor = ""
@@ -35475,6 +35481,9 @@ Namespace ViewModels
         Private Sub CommitSelectionAdjustModeToModel()
             If Not IsSelectionAdjustModeActive() Then Return
             RestoreAllAdjustmentGroupCompares()
+            AdoptDeferredSelectionLayer()
+            Dim hasLayer = _deferredSelectionLayer Is Nothing
+            _deferredSelectionLayer = Nothing
             _selectionAdjustSwapInProgress = True
             Try
                 ' Bearbeitete Ebenen-Maske zurückschreiben (aber NICHT räumen): der Wechsel ins
@@ -35502,7 +35511,7 @@ Namespace ViewModels
                 ' Die Auswahl bleibt stehen, und sie IST jetzt die Maske dieser Ebene. Gemerkt, damit
                 ' die Maskeneigenschaften zurueck im Maskenwerkzeug die Ebene treffen; jede
                 ' Aenderung an der Auswahl hebt das wieder auf (SetSelectionMaskData).
-                _runningSelectionLayerId = If(_hasActiveSelection, layerId, "")
+                _runningSelectionLayerId = If(_hasActiveSelection AndAlso hasLayer, layerId, "")
             Finally
                 _selectionAdjustSwapInProgress = False
             End Try
@@ -35532,7 +35541,11 @@ Namespace ViewModels
         ''' Aufrufer es weiss (die Regler bedienten sie eben noch, die Auswahl ist unveraendert). Am
         ''' Inhalt der Maske ist sie nicht sicher zu erkennen: nach einem Zuschnitt weicht das
         ''' zurueckgerechnete Raster ab, und aus der Auswahl wuerde eine zweite, leere Ebene.</param>
-        Private Sub RefreshSelectionAdjustMode(Optional runningSelectionLayerId As String = "")
+        ''' <param name="afterHistoryStep">Rueckgaengig oder Wiederholen hat diese Auswahl ohne Ebene
+        ''' zurueckgeholt. Die Regler bedienen sie, ihre Ebene entsteht aber erst mit der ersten
+        ''' Aenderung (<see cref="AdoptDeferredSelectionLayer"/>).</param>
+        Private Sub RefreshSelectionAdjustMode(Optional runningSelectionLayerId As String = "",
+                                               Optional afterHistoryStep As Boolean = False)
             If _selectionAdjustSwapInProgress Then Return
             If CloseMaskWithoutTarget() Then Return
             ' Beim Bearbeiten einer Ebenen-Maske (_editingLayerMaskId gesetzt) ist _hasActiveSelection zwar
@@ -35611,7 +35624,6 @@ Namespace ViewModels
                     layer = _maskedAdjustmentLayers.LastOrDefault(Function(l) l IsNot Nothing AndAlso l.MaskId = existingMask.Id)
                 End If
                 If layer Is Nothing Then
-                    _imageMasks.Add(mask)
                     layer = New MaskedAdjustmentLayer With {
                         .Name = GeneratedLayerNames.Numbered(If(_activeSelectionIsMask, GeneratedLayerNames.MaskLayer, GeneratedLayerNames.SelectionLayer), _maskedAdjustmentLayers.Count + 1),
                         .MaskId = mask.Id,
@@ -35619,10 +35631,18 @@ Namespace ViewModels
                         .IsMaskLayer = _activeSelectionIsMask
                     }
                     PlaceNewCorrectionLayer(layer)
-                    _maskedAdjustmentLayers.Add(layer)
+                    If afterHistoryStep Then
+                        _deferredSelectionLayer = layer
+                        _deferredSelectionMask = mask
+                        _deferredSelectionStamp = SelectionMaskStamp(snapshot)
+                    Else
+                        _imageMasks.Add(mask)
+                        _maskedAdjustmentLayers.Add(layer)
+                        _automaticSelectionLayers(layer.Id) = UntouchedLayerKey(layer, mask)
+                    End If
                 End If
                 _selectionAdjustLayerId = layer.Id
-                _selectedMaskedAdjustmentLayerId = layer.Id
+                If _deferredSelectionLayer Is Nothing Then _selectedMaskedAdjustmentLayerId = layer.Id
                 ' Der alte Ein-Masken-Skopus darf parallel nicht noch einmal die globalen Werte maskieren.
                 _selectionScopeEnabled = False
 
@@ -35638,6 +35658,93 @@ Namespace ViewModels
             RaisePresetAmountAvailability()
             SchedulePreviewUpdate()
         End Sub
+
+        ''' <summary>Die Ebene der laufenden Auswahl, solange es sie noch nicht im Dokument gibt: nach einem
+        ''' Schritt im Verlauf steht die Auswahl da wie vor dem Entstehen ihrer Ebene, und die Regler
+        ''' bedienen sie schon. Nur gesetzt, waehrend sie das Ziel der Regler ist.</summary>
+        Private _deferredSelectionLayer As MaskedAdjustmentLayer
+        Private _deferredSelectionMask As ImageMask
+        Private _deferredSelectionStamp As String = ""
+
+        ''' <summary>Die Ebenen, die ein Werkzeugwechsel von selbst aus einer Auswahl gemacht hat, je Kennung
+        ''' mit ihrem Stand beim Entstehen (<see cref="UntouchedLayerKey"/>).</summary>
+        Private ReadOnly _automaticSelectionLayers As New Dictionary(Of String, String)(StringComparer.Ordinal)
+
+        ''' <summary>Legt die aufgeschobene Ebene der Auswahl an, sobald die Regler etwas tragen. Gerufen von
+        ''' den Stellen, durch die jede Aenderung geht, damit kein Weg (Regler, Preset, Automatik,
+        ''' Einfuegen) sie eigens kennen muss.</summary>
+        ''' <param name="always">Auch ohne Reglerwerte: die Ebene wird ausdruecklich gebraucht.</param>
+        Private Sub AdoptDeferredSelectionLayer(Optional always As Boolean = False)
+            If _deferredSelectionLayer Is Nothing OrElse _selectionAdjustSwapInProgress Then Return
+            Dim layer = _deferredSelectionLayer
+            If Not IsSelectionAdjustModeActive() OrElse Not String.Equals(_selectionAdjustLayerId, layer.Id, StringComparison.Ordinal) Then
+                _deferredSelectionLayer = Nothing
+                Return
+            End If
+            Dim current = BuildAdjustmentsFromFields()
+            If Not always AndAlso MovedAdjustments.UnitsBetween(New ImageAdjustments(), current.ExtractPixelAdjustments()).Count = 0 Then Return
+            _deferredSelectionLayer = Nothing
+            ' Form, weiche Kante oder Geometrie koennen sich seither geaendert haben.
+            Dim mask = _deferredSelectionMask
+            If _hasActiveSelection AndAlso Not String.Equals(SelectionMaskStamp(current), _deferredSelectionStamp, StringComparison.Ordinal) Then
+                mask = If(ImageProcessor.CreateSourceMaskFromSelection(current, mask.Name, SelectionMaskSampleBounds()), mask)
+            End If
+            _deferredSelectionMask = Nothing
+            layer.MaskId = mask.Id
+            _imageMasks.Add(mask)
+            _maskedAdjustmentLayers.Add(layer)
+            _selectedMaskedAdjustmentLayerId = layer.Id
+            RebuildLayerRows()
+        End Sub
+
+        ''' <summary>Nimmt aus einem Stand, den Rueckgaengig gleich herstellt, die Ebene heraus, die ein
+        ''' Werkzeugwechsel aus der Auswahl gemacht hat, wenn der zurueckgenommene Schritt der erste an ihrem
+        ''' Inhalt war. Sonst bliebe eine leere Ebene stehen, die niemand angelegt hat. Die Auswahl selbst
+        ''' bleibt, und der verlassene Stand mit der Ebene liegt beim Wiederholen.</summary>
+        Private Sub DropUntouchedAutomaticLayers(target As ImageAdjustments, leaving As ImageAdjustments)
+            If target?.MaskedAdjustmentLayers Is Nothing OrElse _automaticSelectionLayers.Count = 0 Then Return
+            For Each layer In target.MaskedAdjustmentLayers.Where(Function(l) l IsNot Nothing AndAlso _automaticSelectionLayers.ContainsKey(l.Id)).ToList()
+                Dim layerId = layer.Id, maskId = layer.MaskId
+                If Not SameSelectionAndLayer(leaving, target, layerId) Then Continue For
+                Dim mask = target.Masks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = maskId)
+                If UntouchedLayerKey(layer, mask) <> _automaticSelectionLayers(layerId) OrElse Not HasNoAdjustments(layer) Then Continue For
+                Dim left = leaving.MaskedAdjustmentLayers.First(Function(l) l IsNot Nothing AndAlso l.Id = layerId)
+                ' Umbenennen, Deckkraft, Sichtbarkeit und Platz im Stapel sind kein Inhalt: wer die leere
+                ' Ebene dort anfasst, will sie behalten.
+                If HasNoAdjustments(left) AndAlso LayerContentKey(left) = LayerContentKey(layer) Then Continue For
+                target.MaskedAdjustmentLayers.Remove(layer)
+                If Not target.MaskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso l.MaskId = maskId) AndAlso
+                   Not target.Annotations.Any(Function(a) a IsNot Nothing AndAlso a.MaskId = maskId) AndAlso
+                   Not target.AnnotationGroups.Any(Function(g) g IsNot Nothing AndAlso g.MaskId = maskId) Then target.Masks.Remove(mask)
+            Next
+        End Sub
+
+        Private Shared Function HasNoAdjustments(layer As MaskedAdjustmentLayer) As Boolean
+            Return layer.Adjustments Is Nothing OrElse
+                   MovedAdjustments.UnitsBetween(New ImageAdjustments(), layer.Adjustments).Count = 0
+        End Function
+
+        ''' <summary>Alles an einer Ebene ausser ihren Reglerwerten, samt ihrer Maske.</summary>
+        Private Shared Function UntouchedLayerKey(layer As MaskedAdjustmentLayer, mask As ImageMask) As String
+            Dim copy = layer.Clone()
+            copy.Adjustments = Nothing
+            Return String.Join("|", System.Text.Json.JsonSerializer.Serialize(copy), If(mask?.Raster Is Nothing, "-", mask.Raster.Fingerprint),
+                               If(mask Is Nothing, 0, mask.ComponentCount).ToString())
+        End Function
+
+        ''' <summary>Was die Ebene selbst zeichnet: Fuellung, Kontur, Schatten, Gluehen.</summary>
+        Private Shared Function LayerContentKey(layer As MaskedAdjustmentLayer) As String
+            Dim copy = layer.Clone()
+            copy.Adjustments = Nothing
+            copy.Name = ""
+            copy.Opacity = 1.0F
+            copy.IsVisible = True
+            copy.IsLocked = False
+            copy.GroupId = ""
+            copy.StackAboveAnnotationId = ""
+            copy.ClipToLayerBelow = False
+            Return System.Text.Json.JsonSerializer.Serialize(copy)
+        End Function
 
         Public ReadOnly Property IsAdjustingSelection As Boolean
             Get
