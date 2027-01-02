@@ -230,8 +230,11 @@ Namespace ViewModels
             ' "Anpassungen" (Untermenue) sammelt, was eine Bearbeitung auf die Bilder LEGT: ein Preset,
             ' die Anpassungen einer anderen Kachel, ein Wasserzeichen. Groesse, Ausgabe und Drehung
             ' bleiben im Hauptmenue.
+            ' "Wasserzeichen verwalten" arbeitet an den Vorlagen und an keinem Bild: es steht auch
+            ' ohne bearbeitbares Bild da, dann als einziger Eintrag direkt im Hauptmenue (AddGroup).
+            ' Nur auf Ordnern nicht, wie "Neues Bild": wer einen Ordner anklickt, meint den Ordner.
+            Dim adjustmentChildren As New List(Of Object)()
             If showResize Then
-                Dim adjustmentChildren As New List(Of Object)()
                 AddIfOffered(adjustmentChildren, commands.ApplyFilter, FooterMenuCatalog.ApplyFilter(commands.ApplyFilter))
                 ' KOPIEREN nur von EINER Kachel mit Rezept (RAW oder PSD mit .fpxmp), EINFÜGEN, sobald
                 ' etwas in der Ablage liegt und mindestens ein Bild es annehmen kann. Dieselben
@@ -248,7 +251,12 @@ Namespace ViewModels
                     AddIfOffered(adjustmentChildren, commands.PasteAdjustmentsWithChoice, FooterMenuCatalog.PasteAdjustmentsWithChoice(commands.PasteAdjustmentsWithChoice))
                 End If
                 AddIfOffered(adjustmentChildren, commands.ApplyWatermark, FooterMenuCatalog.ApplyWatermark(commands.ApplyWatermark))
-                AddGroup(list, adjustmentChildren, AddressOf FooterMenuCatalog.Adjustments)
+            End If
+            If Not folderOnly Then
+                AddIfOffered(adjustmentChildren, commands.ManageWatermarks, FooterMenuCatalog.ManageWatermarks(commands.ManageWatermarks))
+            End If
+            AddGroup(list, adjustmentChildren, AddressOf FooterMenuCatalog.Adjustments)
+            If showResize Then
                 AddVariants(list, first, singleItemActions, commands)
                 AddIfOffered(list, commands.ResizeImage, FooterMenuCatalog.ResizeImage(commands.ResizeImage))
             End If

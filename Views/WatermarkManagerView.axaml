@@ -1,0 +1,249 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             xmlns:panels="clr-namespace:FerrumPix.Controls.EditorPanels"
+             x:Class="FerrumPix.Views.WatermarkManagerView">
+
+    <!-- Wasserzeichen verwalten (WatermarkManagerViewModel): links oben die Vorschau, darunter die
+         Vorlagen als Kacheln, rechts die Bedienelemente. Diese sind die Bereiche des Editors selbst, an
+         der Werkbank des ViewModels; hier steht nur, was der Editor nicht hat.
+
+         Die Hoehe setzt der Code nach der des Fensters (FitToWindow): die Vorschau nimmt, was uebrig
+         bleibt, und nur die rechte Spalte rollt. Namen der Vorlagen sind Namen des Nutzers und die
+         Meldungen kommen uebersetzt aus dem ViewModel, deshalb no-translate. -->
+    <UserControl.Styles>
+        <!-- Ohne Bild gibt es nichts, woraus die Pipette aufnehmen koennte. -->
+        <Style Selector="icons|ColorPickerButton">
+            <Setter Property="ShowEyedropper" Value="False"/>
+        </Style>
+        <!-- Im kleinen Fenster zaehlt der Text, nicht das Symbol davor. -->
+        <Style Selector=":is(UserControl).narrow Button.new-preset icons|SvgIcon">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ListBox.watermark-tiles">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.watermark-tiles ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style Selector="Border.watermark-tile">
+            <Setter Property="Background" Value="{DynamicResource FP.Bg.Content}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Normal}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style Selector="ListBox.watermark-tiles ListBoxItem:pointerover Border.watermark-tile">
+            <Setter Property="BorderBrush" Value="{DynamicResource FP.Border.Strong}"/>
+        </Style>
+        <!-- Nur Farbe, keine andere Randstaerke: die Kachel vermisst sich sonst neu. -->
+        <Style Selector="ListBox.watermark-tiles ListBoxItem:selected Border.watermark-tile">
+            <Setter Property="Background" Value="{DynamicResource FP.Sel.Bg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- Solange es keine Vorlage gibt. -->
+        <Border CornerRadius="8" ClipToBounds="True" IsVisible="{Binding IsEmpty}">
+            <Panel>
+                <Image Source="{Binding Preview}" Stretch="UniformToFill" Opacity="0.35"/>
+                <Border Background="{DynamicResource FP.Bg.Panel}" CornerRadius="10" Padding="28,24"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="480">
+                    <StackPanel Spacing="12">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/copyright.svg"
+                                       Width="44" Height="44" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Noch kein Wasserzeichen gespeichert"
+                                   FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" TextAlignment="Center"/>
+                        <TextBlock Text="Lege eine Vorlage aus einem Text oder aus einem Bild an, zum Beispiel deinem Namen oder deinem Logo."
+                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                   TextWrapping="Wrap" TextAlignment="Center"/>
+                        <WrapPanel HorizontalAlignment="Center" ItemSpacing="10" LineSpacing="8" Margin="0,6,0,0">
+                            <Button Classes="ghost" Padding="14,8" Click="OnNewTextClick">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/text-aa.svg" Width="18" Height="18"/>
+                                    <TextBlock Text="Neu aus Text" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="ghost" Padding="14,8" Click="OnNewImageClick">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="18" Height="18"/>
+                                    <TextBlock Text="Neu aus Bild" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Panel>
+        </Border>
+
+        <Grid x:Name="EditArea" ColumnDefinitions="*,340" ColumnSpacing="14" IsVisible="{Binding HasSelection}">
+            <Grid RowDefinitions="*,Auto,Auto,Auto" RowSpacing="8">
+                <!-- Die Vorschau. Der Rahmen liegt auf der Buehne wie im Editor; gerechnet wird mit
+                     dessen Funktionen (WatermarkManagerView.axaml.vb). -->
+                <Border Background="{DynamicResource FP.Bg.Root}" CornerRadius="8" ClipToBounds="True">
+                    <Canvas x:Name="Stage" Background="Transparent" ClipToBounds="True"
+                            PointerPressed="OnStagePointerPressed"
+                            PointerMoved="OnStagePointerMoved"
+                            PointerReleased="OnStagePointerReleased"
+                            PointerCaptureLost="OnStageCaptureLost">
+                        <Image x:Name="StageImage" Source="{Binding Preview}" Stretch="Fill" IsHitTestVisible="False"/>
+                        <Grid x:Name="Frame" IsHitTestVisible="False">
+                            <Rectangle x:Name="FrameCounter" StrokeThickness="1.5" StrokeDashArray="4,4" StrokeDashOffset="4"/>
+                            <Rectangle Stroke="{DynamicResource FP.Accent}" StrokeThickness="1.5" StrokeDashArray="4,4"/>
+                            <Panel x:Name="FrameHandles">
+                                <icons:ObjectFrameHandles/>
+                            </Panel>
+                        </Grid>
+                    </Canvas>
+                </Border>
+
+                <!-- Was mit der Vorlage nicht stimmt, und die Bildgroesse der Vorschau. -->
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="no-translate" Text="{Binding NameMessage}"
+                                   IsVisible="{Binding NameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Foreground="{DynamicResource FP.Text.Danger}"
+                                   FontSize="{DynamicResource FP.Font.Small}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Classes="no-translate" Text="{Binding ContentMessage}"
+                                   IsVisible="{Binding ContentMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   Foreground="{DynamicResource FP.Text.Danger}"
+                                   FontSize="{DynamicResource FP.Font.Small}"
+                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding ContentMessage}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="Vorschau auf"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               FontSize="{DynamicResource FP.Font.Small}"
+                               VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="2" Classes="no-translate"
+                              ItemsSource="{Binding PreviewSizes}"
+                              SelectedItem="{Binding SelectedPreviewSize, Mode=TwoWay}"
+                              FontSize="{DynamicResource FP.Font.Small}"
+                              ToolTip.Tip="Die Größe des Bilds in der Vorschau. Auf einem kleineren Bild wirkt dasselbe Wasserzeichen größer. Die Vorlage ändert sich dadurch nicht."/>
+                </Grid>
+
+                <!-- Die Symbole rechts behalten ihren Platz, auch mit der breiteren Rueckfrage; wird es eng,
+                     kuerzt sich der zweite Knopf. -->
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <DockPanel HorizontalSpacing="6">
+                        <Button Classes="ghost new-preset" Padding="10,5" Click="OnNewTextClick"
+                                ToolTip.Tip="Ein neues Wasserzeichen aus einem Text anlegen">
+                            <DockPanel HorizontalSpacing="6">
+                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/text-aa.svg" Width="16" Height="16"/>
+                                <TextBlock Text="Neu aus Text" TextTrimming="CharacterEllipsis"
+                                           FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Classes="ghost new-preset" Padding="10,5" Click="OnNewImageClick"
+                                HorizontalAlignment="Left"
+                                ToolTip.Tip="Ein neues Wasserzeichen aus einer Bilddatei anlegen">
+                            <DockPanel HorizontalSpacing="6">
+                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="16" Height="16"/>
+                                <TextBlock Text="Neu aus Bild" TextTrimming="CharacterEllipsis"
+                                           FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                    </DockPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                        <Button Classes="icon-btn" Width="30" Height="30" Padding="0" Click="OnRenameClick"
+                                ToolTip.Tip="Umbenennen (F2)">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cursor-text.svg" Width="16" Height="16"/>
+                        </Button>
+                        <Button Classes="icon-btn" Width="30" Height="30" Padding="0" Click="OnDuplicateClick"
+                                ToolTip.Tip="Duplizieren">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/copy.svg" Width="16" Height="16"/>
+                        </Button>
+                        <!-- Der Knopf waechst bei der Rueckfrage nach links, sein rechter Rand bleibt:
+                             die Stelle des ersten Klicks liegt weiter im Knopf. -->
+                        <Button x:Name="DeleteButton" Classes="icon-btn" Width="NaN" MinWidth="30" Height="30" Padding="0" Click="OnDeleteClick"
+                                ToolTip.Tip="Löschen (ENTF). Der zweite Klick auf dieselbe Stelle löscht.">
+                            <Panel>
+                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg" Width="16" Height="16"
+                                               IsVisible="{Binding ShowsDeleteIcon}"/>
+                                <TextBlock Classes="no-translate" Text="{Binding DeletePrompt}"
+                                           IsVisible="{Binding IsConfirmingDelete}"
+                                           Margin="9,0" FontWeight="SemiBold"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           Foreground="{DynamicResource FP.Text.Danger}"
+                                           VerticalAlignment="Center"/>
+                            </Panel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <ListBox x:Name="Tiles" Grid.Row="3" Classes="watermark-tiles no-translate"
+                         ItemsSource="{Binding Items}"
+                         SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                         SelectionMode="Single"
+                         DoubleTapped="OnTileDoubleTapped"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <!-- Unten Platz fuer die Bildlaufleiste, die sonst auf den Namen laege. -->
+                            <Border Classes="watermark-tile" Width="140" Margin="0,0,0,12" ToolTip.Tip="{Binding Name}">
+                                <StackPanel Spacing="4">
+                                    <Border CornerRadius="5" ClipToBounds="True" Height="72" Background="{DynamicResource FP.Bg.Root}">
+                                        <Panel>
+                                            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                                            <Border Background="#99000000" IsVisible="{Binding IsImageMissing}">
+                                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image-broken.svg"
+                                                               IconBrush="White" Width="28" Height="28"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Panel>
+                                    </Border>
+                                    <Panel Height="26">
+                                        <TextBlock Classes="no-translate" Text="{Binding Name}" IsVisible="{Binding ShowsName}"
+                                                   FontSize="{DynamicResource FP.Font.Small}"
+                                                   TextTrimming="CharacterEllipsis" TextAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBox Classes="watermark-name no-translate" Text="{Binding RenameText, Mode=TwoWay}"
+                                                 IsVisible="{Binding IsRenaming}"
+                                                 FontSize="{DynamicResource FP.Font.Small}"
+                                                 MinHeight="26" Height="26" Padding="6,0"
+                                                 VerticalContentAlignment="Center"
+                                                 LostFocus="OnNameFieldLostFocus"/>
+                                    </Panel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- Dieselben Bereiche in derselben Reihenfolge wie im Editor (EditorView.axaml). -->
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" Padding="0,0,16,0">
+                <StackPanel DataContext="{Binding Bench}">
+                    <Border Classes="adjustment-group">
+                        <panels:AnnotationPropertiesPanel/>
+                    </Border>
+                    <Border Classes="adjustment-group" Margin="0,7,0,0" IsVisible="{Binding ShowObjectFillGroup}">
+                        <panels:FillPanel/>
+                    </Border>
+                    <Border Classes="adjustment-group" Margin="0,7,0,0" IsVisible="{Binding ShowObjectStrokeGroup}">
+                        <panels:ObjectStrokePanel/>
+                    </Border>
+                    <Border Classes="adjustment-group" Margin="0,7,0,0" IsVisible="{Binding ShowSingleAnnotationEffects}">
+                        <panels:AnnotationShadowPanel/>
+                    </Border>
+                    <Border Classes="adjustment-group" Margin="0,7,0,0" IsVisible="{Binding ShowSingleAnnotationEffects}">
+                        <panels:AnnotationGlowPanel/>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Panel>
+</UserControl>

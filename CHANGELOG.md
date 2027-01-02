@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **Manage watermarks without opening a picture.** *Adjustments > Manage watermarks* in the context menu lets you create,
+  edit, rename, duplicate and delete your watermark templates, with the same controls as in the editor and a large preview
+  in which you can move, resize and rotate the watermark.
+
 - **Shooting data in the title bar.** The viewer and the editor can show the camera, lens, focal length, aperture,
   exposure time, ISO and exposure compensation after the file name. Choose what you want to see in the settings under
   *Title bar*. Nothing is ticked at first.

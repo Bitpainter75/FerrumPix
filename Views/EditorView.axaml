@@ -1254,46 +1254,7 @@
                                      dann von den Verzerrungsecken belegt, und greifbar ist dort die
                                      Verzerrung. Der Rahmen selbst bleibt stehen. -->
                                 <Panel x:Name="TextOverlayHandles" IsVisible="{Binding ShowsObjectFrameHandles}">
-                                <Border Width="1" Height="20" Background="{DynamicResource FP.Accent}"
-                                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-20,0,0"
-                                        IsHitTestVisible="False" />
-                                <Border Width="16" Height="16" CornerRadius="8"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                        Margin="0,-36,0,0" IsHitTestVisible="False"
-                                        ToolTip.Tip="Ziehen zum Drehen (SHIFT = 15°-Schritte)" />
-                                <Border Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                        Margin="-8,-8,0,0" IsHitTestVisible="False" />
-                                <Border Width="12" Height="12" CornerRadius="6"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                        Margin="0,-7,0,0" IsHitTestVisible="False" />
-                                <Border Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Margin="0,-8,-8,0" IsHitTestVisible="False" />
-                                <Border Width="12" Height="12" CornerRadius="6"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                        Margin="-7,0,0,0" IsHitTestVisible="False" />
-                                <Border Width="12" Height="12" CornerRadius="6"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Margin="0,0,-7,0" IsHitTestVisible="False" />
-                                <Border Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                                        Margin="-8,0,0,-8" IsHitTestVisible="False" />
-                                <Border Width="12" Height="12" CornerRadius="6"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                                        Margin="0,0,0,-7" IsHitTestVisible="False" />
-                                <Border Width="14" Height="14" CornerRadius="7"
-                                        Background="{DynamicResource FP.Accent}" BorderBrush="White"
-                                        BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                        Margin="0,0,-8,-8" IsHitTestVisible="False" />
+                                    <icons:ObjectFrameHandles IsHitTestVisible="False" />
                                 </Panel>
                             </Grid>
                         </Border>

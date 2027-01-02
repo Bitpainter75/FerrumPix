@@ -23,6 +23,8 @@ Namespace Views
             AvaloniaXamlLoader.Load(Me)
             ' Ausklappliste nie schmaler als der Knopf (siehe FlyoutHelpers).
             MatchFlyoutWidthToButton(Me.FindControl(Of Button)("DialogFormatDropDownButton"))
+            AddHandler SizeChanged, Sub(s, e) TryCast(DataContext, MainWindowViewModel)?.NoteDialogAreaWidth(e.NewSize.Width)
+            AddHandler DataContextChanged, Sub(s, e) TryCast(DataContext, MainWindowViewModel)?.NoteDialogAreaWidth(Bounds.Width)
         End Sub
 
         Private Sub OnDialogFormatOptionClick(sender As Object, e As RoutedEventArgs)

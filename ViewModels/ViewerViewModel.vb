@@ -1834,6 +1834,7 @@ Namespace ViewModels
         Public ReadOnly Property ToggleFullscreenCommand As ICommand
         Public ReadOnly Property TogglePinCommand As ICommand
         Public ReadOnly Property ApplyWatermarkCurrentCommand As ICommand
+        Public ReadOnly Property ManageWatermarksCommand As ICommand
 
         ''' <summary>Wo das Kontextmenue zuletzt geoeffnet wurde und welche Elemente es meint.
         ''' Beides setzt die View, bevor sie oeffnet.</summary>
@@ -1863,6 +1864,7 @@ Namespace ViewModels
                                                     .Rename = RenameCurrentCommand,
                                                     .ResizeImage = ResizeCurrentCommand,
                                                     .ApplyWatermark = ApplyWatermarkCurrentCommand,
+                                                    .ManageWatermarks = ManageWatermarksCommand,
                                                     .ApplyFilter = ApplyFilterCurrentCommand,
                                                     .CopyAdjustments = CopyAdjustmentsCurrentCommand,
                                                     .PasteAdjustments = PasteAdjustmentsCurrentCommand,
@@ -2057,6 +2059,7 @@ Namespace ViewModels
             ResizeCurrentCommand = ReactiveCommand.CreateFromTask(Function() ResizeCurrentAsync())
             ToggleFullscreenCommand = ReactiveCommand.Create(Sub() _mainVm?.ToggleFullscreen())
             TogglePinCommand = ReactiveCommand.Create(Sub() TogglePin())
+            ManageWatermarksCommand = ReactiveCommand.Create(Sub() _mainVm?.ShowWatermarkManager())
             ApplyWatermarkCurrentCommand = ReactiveCommand.Create(Sub() WithCurrentImage(Sub(g, i) g.ApplyWatermarkToImageItems(i)))
             NewDocumentCommand = ReactiveCommand.Create(Sub() _mainVm?.ShowNewDocumentDialog())
             ConvertCurrentCommand = ReactiveCommand.Create(Sub() WithCurrentImage(Sub(g, i) g.ConvertImageItems(i)))

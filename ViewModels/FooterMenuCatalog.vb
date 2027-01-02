@@ -142,12 +142,17 @@ Namespace ViewModels
             Return Build("Wasserzeichen anwenden", "drop", c)
         End Function
 
+        ''' <summary>Die Wasserzeichen-Vorlagen pflegen, mit dem Symbol des Werkzeugs im Editor.</summary>
+        Public Shared Function ManageWatermarks(c As ICommand) As AppAction
+            Return Build("Wasserzeichen verwalten", "copyright", c)
+        End Function
+
         Public Shared Function ApplyFilter(c As ICommand) As AppAction
             Return Build("Anpassungen anwenden", "palette", c)
         End Function
 
         ''' <summary>Das Untermenue "Anpassungen": was eine Bearbeitung auf die Bilder legt, also
-        ''' Anwenden, Kopieren, Einfügen und das Wasserzeichen.</summary>
+        ''' Anwenden, Kopieren, Einfügen und das Wasserzeichen samt seinen Vorlagen.</summary>
         Public Shared Function Adjustments(children As IReadOnlyList(Of Object)) As AppAction
             Return New AppAction(LocalizationService.T("Anpassungen"), "sliders-horizontal", Nothing, Nothing, children)
         End Function

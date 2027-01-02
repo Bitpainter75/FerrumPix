@@ -235,7 +235,9 @@ Namespace Views
         Private _filmstripDragArgs As PointerPressedEventArgs
         Private _filmstripDragActive As Boolean = False
 
-        Private Enum TextDragMode
+        ''' <summary>Was ein Zug am Rahmen eines Objekts tut. Auch "Wasserzeichen verwalten" bedient
+        ''' seinen Rahmen mit diesen Griffen und mit den Rechnungen dazu (WatermarkManagerView).</summary>
+        Friend Enum TextDragMode
             None
             Move
             Left
@@ -7488,7 +7490,7 @@ Namespace Views
         ''' mittig im Kasten, muss die Rahmenmitte deshalb mit um die Kastenmitte gedreht werden,
         ''' sonst stuende der gedrehte Rahmen neben dem gedrehten Text. Ungedreht ist das Ergebnis
         ''' einfach die Lage der Glyphen im Kasten.</summary>
-        Private Shared Function TextFrameOffset(boxWidth As Double, boxHeight As Double, ink As Avalonia.Rect,
+        Friend Shared Function TextFrameOffset(boxWidth As Double, boxHeight As Double, ink As Avalonia.Rect,
                                                 rotationDegrees As Double) As Avalonia.Point
             Dim fromBoxCenter = New Avalonia.Point(ink.X + ink.Width / 2.0 - boxWidth / 2.0,
                                                    ink.Y + ink.Height / 2.0 - boxHeight / 2.0)
@@ -7497,7 +7499,7 @@ Namespace Views
                                       boxHeight / 2.0 + rotated.Y - ink.Height / 2.0)
         End Function
 
-        Private Shared Function InkPercentToPixels(ink As Avalonia.Rect, imageWidth As Double, imageHeight As Double) As Avalonia.Rect
+        Friend Shared Function InkPercentToPixels(ink As Avalonia.Rect, imageWidth As Double, imageHeight As Double) As Avalonia.Rect
             Return New Avalonia.Rect(imageWidth * ink.X / 100.0, imageHeight * ink.Y / 100.0,
                                      imageWidth * ink.Width / 100.0, imageHeight * ink.Height / 100.0)
         End Function
@@ -7697,7 +7699,7 @@ Namespace Views
         ''' Rahmenfarbe fast Schwarz, zu einer dunklen Weiß. Damit ist IMMER eine der beiden Hälften
         ''' des Strichmusters vom Untergrund unterscheidbar - egal, welche Konturfarbe das Objekt
         ''' hat und wie hell das Bild darunter ist. Rec.601-Helligkeit als Schwelle.</summary>
-        Private Shared Function ContrastPartner(color As Color) As Color
+        Friend Shared Function ContrastPartner(color As Color) As Color
             Dim luma = (299 * CInt(color.R) + 587 * CInt(color.G) + 114 * CInt(color.B)) \ 1000
             Return If(luma >= 128, Color.FromArgb(220, 0, 0, 0), Color.FromArgb(230, 255, 255, 255))
         End Function
@@ -7751,7 +7753,7 @@ Namespace Views
         Private _snapMarginPercent As Integer = 4
         Private Const OverlayMinVisiblePixels As Double = 24.0
 
-        Private Shared Function ClampOverlayOriginToReachable(origin As Double, size As Double, axisStart As Double, axisLength As Double) As Double
+        Friend Shared Function ClampOverlayOriginToReachable(origin As Double, size As Double, axisStart As Double, axisLength As Double) As Double
             If size <= 0 OrElse axisLength <= 0 Then Return origin
             Dim minVisible = Math.Min(OverlayMinVisiblePixels, Math.Max(1.0, Math.Min(size, axisLength)))
             Dim minOrigin = axisStart + minVisible - size
@@ -7760,7 +7762,7 @@ Namespace Views
             Return Math.Max(minOrigin, Math.Min(maxOrigin, origin))
         End Function
 
-        Private Shared Function ClampOverlayRectToReachable(rect As Avalonia.Rect, imageRect As Avalonia.Rect) As Avalonia.Rect
+        Friend Shared Function ClampOverlayRectToReachable(rect As Avalonia.Rect, imageRect As Avalonia.Rect) As Avalonia.Rect
             Dim left = ClampOverlayOriginToReachable(rect.Left, rect.Width, imageRect.Left, imageRect.Width)
             Dim top = ClampOverlayOriginToReachable(rect.Top, rect.Height, imageRect.Top, imageRect.Height)
             Return New Avalonia.Rect(left, top, rect.Width, rect.Height)
@@ -7923,7 +7925,7 @@ Namespace Views
         ' rechnet in den Mitgliedern).
         Private _textRotateBoxAngle As Double = 0
 
-        Private Const RotateHandleDistance As Double = 28
+        Friend Const RotateHandleDistance As Double = 28
         Private Const RotateHandleHitRadius As Double = 12
 
         ''' <summary>Doppelklick auf den Drehgriff: die Drehung des Markierten geht auf 0 zurück.
@@ -7943,7 +7945,7 @@ Namespace Views
 
         ''' <summary>Dreht einen Punkt um <paramref name="center"/>. Positive Winkel drehen im
         ''' Uhrzeigersinn - dieselbe Richtung wie die RotateTransform des Overlays.</summary>
-        Private Shared Function RotatePoint(point As Avalonia.Point, center As Avalonia.Point, degrees As Double) As Avalonia.Point
+        Friend Shared Function RotatePoint(point As Avalonia.Point, center As Avalonia.Point, degrees As Double) As Avalonia.Point
             If degrees = 0 Then Return point
             Dim rad = degrees * Math.PI / 180.0
             Dim cosR = Math.Cos(rad)
@@ -8001,6 +8003,11 @@ Namespace Views
         ''' achsenparallel und die Prüfung stimmt mit dem überein, was auf dem Bild zu sehen ist.
         ''' </summary>
         Private Function GetTextDragMode(point As Avalonia.Point, rect As Avalonia.Rect, rotationDegrees As Double) As TextDragMode
+            Return HitObjectFrame(point, rect, rotationDegrees)
+        End Function
+
+        ''' <summary>Die Trefferrechnung dahinter: reine Geometrie, ohne Ansicht.</summary>
+        Friend Shared Function HitObjectFrame(point As Avalonia.Point, rect As Avalonia.Rect, rotationDegrees As Double) As TextDragMode
             ' Keine Mindestgroesse am Schirm: ein Rahmen von einem Bildpunkt behaelt seine Griffe,
             ' sie sitzen dann an ObjectHandleFrame statt am Rahmen (siehe dort).
             If rect.Width <= 0 OrElse rect.Height <= 0 Then Return TextDragMode.None
@@ -8062,7 +8069,7 @@ Namespace Views
         ''' ist eine Seite am Schirm kuerzer als <see cref="ObjectHandleMinimumSide"/>, ruecken die
         ''' Griffe dieser Achse symmetrisch nach aussen; der Rahmen selbst bleibt genau, auch bei einem
         ''' Bildpunkt. Rechteck im ungedrehten Raum des Rahmens.</summary>
-        Private Shared Function ObjectHandleFrame(rect As Avalonia.Rect) As Avalonia.Rect
+        Friend Shared Function ObjectHandleFrame(rect As Avalonia.Rect) As Avalonia.Rect
             Return CropFrameDrag.HandleFrameAround(rect, ObjectHandleMinimumSide)
         End Function
 
@@ -8084,7 +8091,7 @@ Namespace Views
         ''' gegenueberliegende bleibt. Je Achse bleibt mindestens <paramref name="minWidth"/> bzw.
         ''' <paramref name="minHeight"/> stehen (ein Bildpunkt in Anzeigepunkten). Reine Rechnung;
         ''' Einrasten und Seitenverhaeltnis kommen danach.</summary>
-        Private Shared Function ResizeFrameAtHandle(mode As TextDragMode, initialRect As Avalonia.Rect,
+        Friend Shared Function ResizeFrameAtHandle(mode As TextDragMode, initialRect As Avalonia.Rect,
                                                     localDelta As Avalonia.Point,
                                                     minWidth As Double, minHeight As Double) As Avalonia.Rect
             Dim left = initialRect.Left
@@ -8106,6 +8113,59 @@ Namespace Views
             Return New Avalonia.Rect(left, top, right - left, bottom - top)
         End Function
 
+        ''' <summary>Der gezogene Rahmen mit festem Seitenverhaeltnis: an einer Ecke folgt die Hoehe der
+        ''' Breite und die gegenueberliegende Ecke bleibt, an einer Kante waechst die andere Achse um
+        ''' ihre Mitte.</summary>
+        Friend Shared Function FrameWithAspect(mode As TextDragMode, frame As Avalonia.Rect, aspect As Double,
+                                               minWidth As Double, minHeight As Double) As Avalonia.Rect
+            Select Case mode
+                Case TextDragMode.TopLeft, TextDragMode.TopRight, TextDragMode.BottomLeft, TextDragMode.BottomRight
+                    Dim cornerHeight = Math.Max(minHeight, frame.Width / aspect)
+                    Dim fromTop = mode = TextDragMode.BottomLeft OrElse mode = TextDragMode.BottomRight
+                    Return New Avalonia.Rect(frame.Left, If(fromTop, frame.Top, frame.Bottom - cornerHeight), frame.Width, cornerHeight)
+                Case TextDragMode.Left, TextDragMode.Right
+                    Dim edgeHeight = Math.Max(minHeight, frame.Width / aspect)
+                    Return New Avalonia.Rect(frame.Left, frame.Center.Y - edgeHeight / 2.0, frame.Width, edgeHeight)
+                Case TextDragMode.Top, TextDragMode.Bottom
+                    Dim edgeWidth = Math.Max(minWidth, frame.Height * aspect)
+                    Return New Avalonia.Rect(frame.Center.X - edgeWidth / 2.0, frame.Top, edgeWidth, frame.Height)
+            End Select
+            Return frame
+        End Function
+
+        ''' <summary>Gedreht wird um den Mittelpunkt des Rechtecks. Wächst es an einer Kante, wandert der
+        ''' Mittelpunkt, und mit ihm erscheint die gegenüberliegende, im Rechteck unveränderte Kante an
+        ''' einer neuen Stelle auf dem Bild. Das Rechteck wird deshalb um genau den Betrag
+        ''' nachgeschoben, den diese Mittelpunktsverschiebung durch die Drehung erzeugt:
+        ''' t = (C_alt - C_neu) - Rot(C_alt - C_neu). Ohne Drehung ist t null.</summary>
+        Friend Shared Function KeepOppositeEdgeInPlace(initial As Avalonia.Rect, frame As Avalonia.Rect, rotationDegrees As Double) As Avalonia.Rect
+            If rotationDegrees = 0 Then Return frame
+            Dim shift = New Avalonia.Point(initial.Center.X - frame.Center.X, initial.Center.Y - frame.Center.Y)
+            Dim rotatedShift = RotatePoint(shift, New Avalonia.Point(0, 0), rotationDegrees)
+            Return New Avalonia.Rect(frame.Left + shift.X - rotatedShift.X, frame.Top + shift.Y - rotatedShift.Y, frame.Width, frame.Height)
+        End Function
+
+        ''' <summary>Um welchen Faktor ein Zug am Griff die Schrift skaliert, aus dem Rahmen bei
+        ''' Zugbeginn und dem gezogenen. 0, wenn sich daraus nichts sagen laesst.</summary>
+        Friend Shared Function TextScaleFromDrag(mode As TextDragMode, initialRect As Avalonia.Rect, textRect As Avalonia.Rect) As Double
+            If mode = TextDragMode.Move OrElse mode = TextDragMode.Rotate OrElse mode = TextDragMode.None Then Return 0
+            If initialRect.Width <= 0 OrElse initialRect.Height <= 0 Then Return 0
+            Dim widthScale = textRect.Width / initialRect.Width
+            Dim heightScale = textRect.Height / initialRect.Height
+            Dim scale As Double
+            Select Case mode
+                Case TextDragMode.Left, TextDragMode.Right
+                    scale = widthScale
+                Case TextDragMode.Top, TextDragMode.Bottom
+                    scale = heightScale
+                Case Else
+                    ' Eckgriff ohne Seitenverhältnis-Zwang: die Schrift soll in das gezogene Rechteck
+                    ' passen, nicht darüber hinausschießen - also die kleinere der beiden Skalen.
+                    scale = Math.Min(widthScale, heightScale)
+            End Select
+            Return If(Double.IsNaN(scale) OrElse Double.IsInfinity(scale) OrElse scale <= 0, 0, scale)
+        End Function
+
         Private Shared Function IsTextCornerMode(mode As TextDragMode) As Boolean
             Return mode = TextDragMode.TopLeft OrElse mode = TextDragMode.TopRight OrElse
                    mode = TextDragMode.BottomLeft OrElse mode = TextDragMode.BottomRight
@@ -8116,7 +8176,7 @@ Namespace Views
         ''' die bereits für die Fenster-Resize-Ränder in MainWindow.axaml verwendet werden. Für
         ''' den Rotier-Griff gibt es in Avalonia keinen dedizierten Cursor, Hand ist die gängige
         ''' Annäherung dafür.
-        Private Shared Function GetCursorForTextDragMode(mode As TextDragMode, isTextLayer As Boolean) As Cursor
+        Friend Shared Function GetCursorForTextDragMode(mode As TextDragMode, isTextLayer As Boolean) As Cursor
             Select Case mode
                 Case TextDragMode.TopLeft : Return New Cursor(StandardCursorType.TopLeftCorner)
                 Case TextDragMode.TopRight : Return New Cursor(StandardCursorType.TopRightCorner)
@@ -8322,61 +8382,21 @@ Namespace Views
                                   isAspectLockedKind OrElse
                                   isQr OrElse isCircleText) AndAlso
                                  _textDragAspect > 0 AndAlso IsTextCornerMode(_textDragMode)
+                Dim shaped = New Avalonia.Rect(left, top, right - left, bottom - top)
                 If keepAspect Then
-                    Dim aspect = If(isQr OrElse isCircleText, 1.0, _textDragAspect)
-                    Dim targetHeight = Math.Max(minHeight, (right - left) / aspect)
-                    Select Case _textDragMode
-                        Case TextDragMode.TopLeft, TextDragMode.TopRight
-                            top = bottom - targetHeight
-                        Case TextDragMode.BottomLeft, TextDragMode.BottomRight
-                            bottom = top + targetHeight
-                    End Select
+                    shaped = FrameWithAspect(_textDragMode, shaped, If(isQr OrElse isCircleText, 1.0, _textDragAspect), minWidth, minHeight)
                 End If
-                If isAspectLockedKind AndAlso _textDragAspect > 0 AndAlso Not IsTextCornerMode(_textDragMode) Then
-                    ' Auch Kanten-Anfasser skalieren bei aktivem Lock proportional (zentriert auf
-                    ' der Gegenachse) - sonst bliebe das Verzerren durch die Hintertuer moeglich.
-                    Select Case _textDragMode
-                        Case TextDragMode.Left, TextDragMode.Right
-                            Dim targetHeight = Math.Max(minHeight, (right - left) / _textDragAspect)
-                            Dim centerY = (top + bottom) / 2.0
-                            top = centerY - targetHeight / 2.0
-                            bottom = centerY + targetHeight / 2.0
-                        Case TextDragMode.Top, TextDragMode.Bottom
-                            Dim targetWidth = Math.Max(minWidth, (bottom - top) * _textDragAspect)
-                            Dim centerX = (left + right) / 2.0
-                            left = centerX - targetWidth / 2.0
-                            right = centerX + targetWidth / 2.0
-                    End Select
+                ' Auch Kanten-Anfasser skalieren bei aktivem Lock proportional - sonst bliebe das
+                ' Verzerren durch die Hintertuer moeglich. Ein QR-Code bleibt dabei quadratisch.
+                If Not IsTextCornerMode(_textDragMode) Then
+                    If isAspectLockedKind AndAlso _textDragAspect > 0 Then shaped = FrameWithAspect(_textDragMode, shaped, _textDragAspect, minWidth, minHeight)
+                    If isQr Then shaped = FrameWithAspect(_textDragMode, shaped, 1.0, minWidth, minHeight)
                 End If
-                If isQr AndAlso Not IsTextCornerMode(_textDragMode) Then
-                    Select Case _textDragMode
-                        Case TextDragMode.Left, TextDragMode.Right
-                            Dim targetHeight = Math.Max(minHeight, right - left)
-                            Dim centerY = (top + bottom) / 2.0
-                            top = centerY - targetHeight / 2.0
-                            bottom = centerY + targetHeight / 2.0
-                        Case TextDragMode.Top, TextDragMode.Bottom
-                            Dim targetWidth = Math.Max(minWidth, bottom - top)
-                            Dim centerX = (left + right) / 2.0
-                            left = centerX - targetWidth / 2.0
-                            right = centerX + targetWidth / 2.0
-                    End Select
-                End If
-                ' Gedreht wird um den Mittelpunkt des Rechtecks. Wächst es an einer Kante, wandert der
-                ' Mittelpunkt - und mit ihm erscheint die gegenüberliegende, im Rechteck unveränderte
-                ' Kante an einer neuen Stelle auf dem Bild. Das Rechteck wird deshalb um genau den
-                ' Betrag nachgeschoben, den diese Mittelpunktsverschiebung durch die Drehung erzeugt:
-                ' t = (C_alt - C_neu) - Rot(C_alt - C_neu). Bei Rotation 0 ist t null.
-                If rotation <> 0 Then
-                    Dim oldCenter = _textDragInitialRect.Center
-                    Dim shift = New Avalonia.Point(oldCenter.X - (left + right) / 2.0,
-                                                   oldCenter.Y - (top + bottom) / 2.0)
-                    Dim rotatedShift = RotatePoint(shift, New Avalonia.Point(0, 0), rotation)
-                    left += shift.X - rotatedShift.X
-                    right += shift.X - rotatedShift.X
-                    top += shift.Y - rotatedShift.Y
-                    bottom += shift.Y - rotatedShift.Y
-                End If
+                shaped = KeepOppositeEdgeInPlace(_textDragInitialRect, shaped, rotation)
+                left = shaped.Left
+                top = shaped.Top
+                right = shaped.Right
+                bottom = shaped.Bottom
             End If
 
             Dim finalRect = ClampOverlayRectToReachable(New Avalonia.Rect(Math.Min(left, right), Math.Min(top, bottom), Math.Abs(right - left), Math.Abs(bottom - top)), imageRect)
@@ -8861,24 +8881,9 @@ Namespace Views
         ''' den Text eng umschließt, liefert die Schätzung einen kleineren Wert als den echten Schriftgrad
         ''' - und der Text wurde bei jedem Verschieben ein Stück kleiner.</summary>
         Private Sub ScaleSelectedTextFontFromDrag(textRect As Avalonia.Rect, vm As EditorViewModel)
-            If _textDragMode = TextDragMode.Move OrElse _textDragMode = TextDragMode.Rotate OrElse _textDragMode = TextDragMode.None Then Return
             If _textDragInitialFontSize <= 0 Then Return
-            If _textDragInitialRect.Width <= 0 OrElse _textDragInitialRect.Height <= 0 Then Return
-
-            Dim widthScale = textRect.Width / _textDragInitialRect.Width
-            Dim heightScale = textRect.Height / _textDragInitialRect.Height
-            Dim scale As Double
-            Select Case _textDragMode
-                Case TextDragMode.Left, TextDragMode.Right
-                    scale = widthScale
-                Case TextDragMode.Top, TextDragMode.Bottom
-                    scale = heightScale
-                Case Else
-                    ' Eckgriff ohne Seitenverhältnis-Zwang: die Schrift soll in das gezogene Rechteck
-                    ' passen, nicht darüber hinausschießen - also die kleinere der beiden Skalen.
-                    scale = Math.Min(widthScale, heightScale)
-            End Select
-            If Double.IsNaN(scale) OrElse Double.IsInfinity(scale) OrElse scale <= 0 Then Return
+            Dim scale = TextScaleFromDrag(_textDragMode, _textDragInitialRect, textRect)
+            If scale <= 0 Then Return
 
             vm.AnnotationFontSizePixels = CInt(Math.Round(Math.Max(8.0, _textDragInitialFontSize * scale)))
         End Sub

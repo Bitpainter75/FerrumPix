@@ -53,6 +53,9 @@ Namespace ViewModels
         ''' Umbenennen, Verschieben, Loeschen, Import und Export
         ''' (AdjustmentPresetManagerViewModel).</summary>
         AdjustmentPresetManager
+        ''' <summary>Wasserzeichen verwalten: die Vorlagen anlegen und pflegen
+        ''' (WatermarkManagerViewModel).</summary>
+        WatermarkManager
         ''' <summary>"Mehrere Reihen zusammenfügen" der Galerie: Art, Teilung und Vorschau der Reihen
         ''' (MainWindowViewModelMergeSeries.vb).</summary>
         MergeSeries

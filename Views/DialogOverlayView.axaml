@@ -313,6 +313,13 @@
                                                            DataContext="{Binding DialogAdjustmentPresetManager}"
                                                            IsVisible="{Binding $parent[UserControl].DataContext.DialogShowsAdjustmentPresetManager}"/>
 
+                        <!-- Wasserzeichen verwalten: Vorschau, Kacheln der Vorlagen und die
+                             Bedienelemente des Editors. -->
+                        <views:WatermarkManagerView Grid.Row="3"
+                                                    Margin="0,14,0,0"
+                                                    DataContext="{Binding DialogWatermarkManager}"
+                                                    IsVisible="{Binding $parent[UserControl].DataContext.DialogShowsWatermarkManager}"/>
+
                         <!-- Katalog und Dateien: welche Angaben uebertragen werden. Die Wahl fuer
                              Stichwoerter gibt es nur in Richtung Katalog. -->
                         <StackPanel Grid.Row="3"

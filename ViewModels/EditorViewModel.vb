@@ -2131,6 +2131,8 @@ Namespace ViewModels
                 Return _selectedWatermarkPresetName
             End Get
             Set(value As String)
+                ' Beim Neuladen der Liste meldet das Auswahlfeld kurz "nichts gewaehlt" zurueck.
+                If _reloadingWatermarkPresets Then Return
                 Dim normalized = If(value, "").Trim()
                 If normalized = _selectedWatermarkPresetName Then Return
                 Me.RaiseAndSetIfChanged(_selectedWatermarkPresetName, normalized)
@@ -2309,6 +2311,7 @@ Namespace ViewModels
 
         Public ReadOnly Property SelectedAnnotationImagePath As String
             Get
+                If IsWatermarkBench Then Return If(_watermarkImagePath, "")
                 If _selectedAnnotationIndex < 0 OrElse _selectedAnnotationIndex >= _annotations.Count Then Return ""
                 Return If(_annotations(_selectedAnnotationIndex)?.ImagePath, "")
             End Get
@@ -2998,7 +3001,10 @@ Namespace ViewModels
         End Sub
 
         Private Sub ApplyWatermarkPreset(name As String)
-            Dim preset = _watermarkPresets.FirstOrDefault(Function(p) String.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+            ApplyWatermarkPreset(_watermarkPresets.FirstOrDefault(Function(p) String.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+        End Sub
+
+        Private Sub ApplyWatermarkPreset(preset As WatermarkPresetSettings)
             If preset Is Nothing Then Return
 
             _annotationText = If(String.IsNullOrWhiteSpace(preset.Text), "FerrumPix", preset.Text)
@@ -3138,6 +3144,12 @@ Namespace ViewModels
         ''' Bild gewählt ist, steht es an seinem Anker mit den eingestellten Abständen im Bild und lässt
         ''' sich von dort wie jedes andere Objekt greifen.
         Private Sub PlacePendingWatermark()
+            ' Die Werkbank der Vorlagenverwaltung hat kein Bild: dort bleibt es bei den Puffern. Nach dem
+            ' Wechsel von Bild auf Text fasst der Rahmen die Zeichen statt der Flaeche des Bilds.
+            If IsWatermarkBench Then
+                UpdatePendingTextAnnotationSize()
+                Return
+            End If
             If _isLoadingAnnotation OrElse HasSelectedAnnotation Then Return
             If Not String.Equals(NormalizeAnnotationKind(_pendingInsertKind), "Watermark", StringComparison.OrdinalIgnoreCase) Then Return
 
@@ -3187,57 +3199,7 @@ Namespace ViewModels
             End If
 
             existing.Name = name
-            existing.Text = If(_annotationText, "")
-            existing.ImagePath = If(_watermarkImagePath, "")
-            existing.OffsetXPixels = AnnotationXPixels
-            existing.OffsetYPixels = AnnotationYPixels
-            existing.WidthPixels = AnnotationWidthPixels
-            existing.HeightPixels = AnnotationHeightPixels
-            existing.Anchor = NormalizeAnnotationAnchor(_annotationAnchor)
-            existing.LockAspect = _annotationLockAspect
-            existing.RotationDegrees = _annotationRotation
-            existing.Opacity = _annotationOpacity
-            existing.FontFamily = _annotationFontFamily
-            existing.FontSizePixels = _annotationFontSize
-            existing.FillColor = _annotationFillColor
-            existing.StrokeColor = _annotationStrokeColor
-            existing.StrokeWidth = _annotationStrokeWidth
-            existing.FillKind = _annotationFillKind
-            existing.FillColor2 = _annotationFillColor2
-            existing.GradientAngleDegrees = _annotationGradientAngle
-            existing.GradientInverted = _annotationGradientInverted
-            existing.GradientStops = _annotationGradientStops
-            existing.GradientScalePercent = _annotationGradientScale
-            existing.GradientOffsetXPercent = _annotationGradientOffsetX
-            existing.GradientOffsetYPercent = _annotationGradientOffsetY
-            existing.GradientRepeat = _annotationGradientRepeat
-            existing.BlendMode = _annotationBlendMode
-            existing.BlendIncludesStroke = _annotationBlendIncludesStroke
-            existing.StrokePosition = _annotationStrokePosition
-            existing.StrokeHardness = _annotationStrokeHardness
-            existing.StrokeCorners = _annotationStrokeCorners
-            existing.Bold = _annotationBold
-            existing.Italic = _annotationItalic
-            existing.AllCaps = _annotationAllCaps
-            existing.LetterSpacingPercent = _annotationLetterSpacingPercent
-            existing.LineSpacingPercent = _annotationLineSpacingPercent
-            existing.FlipHorizontal = _annotationFlipH
-            existing.FlipVertical = _annotationFlipV
-            existing.ShadowEnabled = _annotationShadowEnabled
-            existing.ShadowOffsetXPercent = _annotationShadowOffsetX
-            existing.ShadowOffsetYPercent = _annotationShadowOffsetY
-            existing.ShadowBlur = _annotationShadowBlur
-            existing.ShadowStrength = _annotationShadowStrength
-            existing.ShadowColor = _annotationShadowColor
-            existing.ShadowRounded = _annotationShadowRounded
-            existing.ShadowCornerRadiusPercent = _annotationShadowCornerRadius
-            existing.ShadowSizePercent = _annotationShadowSize
-            existing.GlowEnabled = _annotationGlowEnabled
-            existing.GlowBlur = _annotationGlowBlur
-            existing.GlowStrength = _annotationGlowStrength
-            existing.GlowColor = _annotationGlowColor
-            existing.ShadowPlacement = _annotationShadowPlacement
-            existing.GlowPlacement = _annotationGlowPlacement
+            CaptureWatermarkPresetInto(existing)
             PersistWatermarkPresets()
             SelectedWatermarkPresetName = name
             ' Überschreibt der Nutzer die bereits gewählte Vorlage, ändert sich der Name nicht - der
@@ -21055,6 +21017,7 @@ Namespace ViewModels
         Public ReadOnly Property ToggleFullscreenCommand As ICommand
         Public ReadOnly Property CopyPathCommand As ICommand
         Public ReadOnly Property ApplyWatermarkCurrentCommand As ICommand
+        Public ReadOnly Property ManageWatermarksCommand As ICommand
         Public ReadOnly Property NewDocumentCommand As ICommand
         Public ReadOnly Property ResizeCurrentCommand As ICommand
         Public ReadOnly Property ApplyFilterCurrentCommand As ICommand
@@ -21834,6 +21797,7 @@ Namespace ViewModels
             ToggleFullscreenCommand = ReactiveCommand.Create(Sub() _mainVm?.ToggleFullscreen())
             CopyPathCommand = ReactiveCommand.Create(Sub() CopyPathToClipboard?.Invoke(TargetPath()))
             ApplyWatermarkCurrentCommand = ReactiveCommand.Create(Sub() WithCurrentImage(Sub(g, i2) g.ApplyWatermarkToImageItems(i2)))
+            ManageWatermarksCommand = ReactiveCommand.Create(Sub() _mainVm?.ShowWatermarkManager())
             NewDocumentCommand = ReactiveCommand.Create(Sub() _mainVm?.ShowNewDocumentDialog())
             ' CreateFromTask, nicht Create: der Befehl bleibt damit bis zum Ende des Ablaufs
             ' gesperrt. Ein zweiter Klick würde sonst mitten im Schreiblauf einen zweiten Dialog
@@ -22220,6 +22184,7 @@ Namespace ViewModels
                                                     .Rename = RenameCurrentCommand,
                                                     .ResizeImage = ResizeCurrentCommand,
                                                     .ApplyWatermark = ApplyWatermarkCurrentCommand,
+                                                    .ManageWatermarks = ManageWatermarksCommand,
                                                     .ApplyFilter = ApplyFilterCurrentCommand,
                                                     .CopyAdjustments = CopyAdjustmentsCommand,
                                                     .PasteAdjustments = PasteAdjustmentsCommand,
@@ -31485,11 +31450,13 @@ Namespace ViewModels
         End Sub
 
         Private Function GetBaseWidth() As Integer
+            If _watermarkBenchSize.HasValue Then Return _watermarkBenchSize.Value.Width
             If CurrentImage Is Nothing Then Return 0
             Return CurrentImage.PixelSize.Width
         End Function
 
         Private Function GetBaseHeight() As Integer
+            If _watermarkBenchSize.HasValue Then Return _watermarkBenchSize.Value.Height
             If CurrentImage Is Nothing Then Return 0
             Return CurrentImage.PixelSize.Height
         End Function
@@ -31707,6 +31674,11 @@ Namespace ViewModels
         ''' die Werte des vorher selektierten Objekts - daher kein Aufruf während _isLoadingAnnotation.</summary>
         Private Sub SyncSelectedTextAnnotationSize()
             If _isLoadingAnnotation Then Return
+            ' Ohne Objekt (Vorlagenverwaltung) traegt der Puffer die Groesse; auch er folgt dem Schnitt.
+            If IsWatermarkBench Then
+                UpdatePendingTextAnnotationSize()
+                Return
+            End If
             If Not IsTextualAnnotationKind(SelectedAnnotationKind) Then Return
             If IsWatermarkImageSource Then Return
             ' Die gezeichnete Grundlinie darf sich beim Tippen nicht verformen (siehe

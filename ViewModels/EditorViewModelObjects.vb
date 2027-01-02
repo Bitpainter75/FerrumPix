@@ -483,6 +483,8 @@ Namespace ViewModels
             Get
                 ' Bei einer MEHRFACHauswahl beschriebe dieser Bereich nur den Anker - er bleibt weg.
                 If HasMultiAnnotationSelection Then Return False
+                ' Eine Vorlage speichert keinen Pfad.
+                If IsWatermarkBench Then Return False
                 If EffectiveAnnotationKind = "Text" Then Return True
                 Return EffectiveAnnotationKind = "Watermark" AndAlso String.IsNullOrWhiteSpace(SelectedAnnotationImagePath)
             End Get

@@ -3459,9 +3459,6 @@
   <data name="Das_ausgew_hlte_Wasserzeichen_enth_lt_keinen_Tex_a7ed1bb8" xml:space="preserve">
     <value>Det valgte vannmerket inneholder verken tekst eller bilde.</value>
   </data>
-  <data name="Es_ist_kein_gespeichertes_Wasserzeichen_vorhande_ce5b2dd6" xml:space="preserve">
-    <value>Det finnes ikke noe lagret vannmerke.</value>
-  </data>
   <data name="Immich_Export_fehlgeschlagen_7c7125df" xml:space="preserve">
     <value>Eksporten til Immich mislyktes</value>
   </data>
@@ -16115,5 +16112,47 @@
   </data>
   <data name="Die_Aufnahmen_haben_verschiedene_Brennweiten_Das_eae6f5ae" xml:space="preserve">
     <value>Bildene har ulike brennvidder. Panoramaet kan derfor bli skjevt.</value>
+  </data>
+  <data name="Wasserzeichen_verwalten_a4e7ddcb" xml:space="preserve">
+    <value>Administrer vannmerker</value>
+  </data>
+  <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
+    <value>Maler for redigeringen, for å bruke på bilder og for eksport.</value>
+  </data>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
+    <value>Det er ikke lagret noe vannmerke ennå. Opprett et i hurtigmenyen under Justeringer, Administrer vannmerker, eller i redigeringen med verktøyet Vannmerke.</value>
+  </data>
+  <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
+    <value>Fant ikke bildefilen: {0}</value>
+  </data>
+  <data name="Diesen_Namen_tr_gt_schon_ein_anderes_Wasserzeich_48b982fa" xml:space="preserve">
+    <value>Et annet vannmerke har allerede dette navnet.</value>
+  </data>
+  <data name="Dieses_Wasserzeichen_enth_lt_keinen_Text_und_kei_9339fa7e" xml:space="preserve">
+    <value>Dette vannmerket inneholder verken tekst eller bilde.</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einem_Text_anlegen_7f6aee1c" xml:space="preserve">
+    <value>Opprett et nytt vannmerke fra en tekst</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einer_Bilddatei_anle_1a4b05eb" xml:space="preserve">
+    <value>Opprett et nytt vannmerke fra en bildefil</value>
+  </data>
+  <data name="Noch_kein_Wasserzeichen_gespeichert_b532b27a" xml:space="preserve">
+    <value>Ingen vannmerker lagret ennå</value>
+  </data>
+  <data name="Lege_eine_Vorlage_aus_einem_Text_oder_aus_einem__724dbe97" xml:space="preserve">
+    <value>Opprett en mal fra en tekst eller et bilde, for eksempel navnet ditt eller logoen din.</value>
+  </data>
+  <data name="Neu_aus_Bild_b5fb94f3" xml:space="preserve">
+    <value>Ny fra bilde</value>
+  </data>
+  <data name="Neu_aus_Text_abc17738" xml:space="preserve">
+    <value>Ny fra tekst</value>
+  </data>
+  <data name="Vorschau_auf_86e8158b" xml:space="preserve">
+    <value>Vis på</value>
+  </data>
+  <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
+    <value>Størrelsen på bildet i forhåndsvisningen. På et mindre bilde ser det samme vannmerket større ut. Malen endres ikke av det.</value>
   </data>
 </root>

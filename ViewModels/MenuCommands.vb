@@ -63,6 +63,8 @@ Namespace ViewModels
         ' Stapelarbeit am Bild
         Public Property ResizeImage As ICommand
         Public Property ApplyWatermark As ICommand
+        ''' <summary>Die Vorlagen anlegen und pflegen. Arbeitet an keinem Bild.</summary>
+        Public Property ManageWatermarks As ICommand
         Public Property ApplyFilter As ICommand
         ''' <summary>Bildanpassungen EINES Bildes in die gemeinsame Ablage, die Ablage auf die
         ''' Auswahl. Galerie, Betrachter und Editor bieten beide an, über dieselbe Ablage.</summary>

@@ -1550,6 +1550,19 @@ Namespace Views
                                 Return
                         End Select
                     End If
+                    ' Wasserzeichen verwalten: ebenso Namensfeld und Rueckfrage zuerst; die Textfelder
+                    ' der Bedienelemente behalten ihr EINGABE.
+                    Dim watermarkManager = If(vm.DialogShowsWatermarkManager, vm.DialogWatermarkManager, Nothing)
+                    If watermarkManager IsNot Nothing Then
+                        Dim field = If(IsInDialog(e.Source), TryCast(e.Source, TextBox), Nothing)
+                        Select Case watermarkManager.HandleKey(e.Key, field IsNot Nothing, field IsNot Nothing AndAlso TypeOf field.DataContext Is WatermarkPresetItem)
+                            Case AdjustmentPresetKeyResult.Handled
+                                e.Handled = True
+                                Return
+                            Case AdjustmentPresetKeyResult.PassThrough
+                                Return
+                        End Select
+                    End If
                     Select Case e.Key
                         Case Key.Escape
                             vm.CancelDialog()

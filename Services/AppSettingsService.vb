@@ -104,6 +104,12 @@ Namespace Services
         Public Property ShadowPlacement As String = ""
         Public Property GlowPlacement As String = ""
 
+        ''' <summary>Felder einer Vorlage, die diese Fassung nicht kennt (siehe
+        ''' <see cref="AppSettings.ExtensionData"/>): mitgefuehrt und unveraendert zurueckgeschrieben.
+        ''' Nur gelesen und weitergereicht, nie veraendert; Kopien teilen sich das Fach deshalb.</summary>
+        <Serialization.JsonExtensionData>
+        Public Property ExtensionData As Dictionary(Of String, JsonElement)
+
         ''' <summary>Eine vollstaendige Kopie. Die Vorlage traegt nur Zahlen, Texte und Schalter,
         ''' eine flache Kopie ist also eine echte. Gebraucht fuer die Lauf-Kopie der Dialoge: eine
         ''' Kopie Feld fuer Feld von Hand verlor jedes Feld, das spaeter dazukam (Mischmodus, Kontur,
@@ -3732,7 +3738,8 @@ Namespace Services
                     .GlowStrength = Math.Max(0, Math.Min(100, preset.GlowStrength)),
                     .GlowColor = NormalizeHexColor(preset.GlowColor, "#FFFFFF00"),
                     .ShadowPlacement = ImageAnnotation.NormalizeEffectPlacement(preset.ShadowPlacement),
-                    .GlowPlacement = ImageAnnotation.NormalizeEffectPlacement(preset.GlowPlacement)
+                    .GlowPlacement = ImageAnnotation.NormalizeEffectPlacement(preset.GlowPlacement),
+                    .ExtensionData = preset.ExtensionData
                 })
             Next
             Return result.OrderBy(Function(p) p.Name, StringComparer.OrdinalIgnoreCase).ToList()

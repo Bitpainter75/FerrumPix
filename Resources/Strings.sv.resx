@@ -3459,9 +3459,6 @@
   <data name="Das_ausgew_hlte_Wasserzeichen_enth_lt_keinen_Tex_a7ed1bb8" xml:space="preserve">
     <value>Den valda vattenstämpeln innehåller varken text eller bild.</value>
   </data>
-  <data name="Es_ist_kein_gespeichertes_Wasserzeichen_vorhande_ce5b2dd6" xml:space="preserve">
-    <value>Det finns ingen sparad vattenstämpel.</value>
-  </data>
   <data name="Immich_Export_fehlgeschlagen_7c7125df" xml:space="preserve">
     <value>Exporten till Immich misslyckades</value>
   </data>
@@ -16115,5 +16112,47 @@
   </data>
   <data name="Die_Aufnahmen_haben_verschiedene_Brennweiten_Das_eae6f5ae" xml:space="preserve">
     <value>Bilderna har olika brännvidder. Panoramat kan därför bli skevt.</value>
+  </data>
+  <data name="Wasserzeichen_verwalten_a4e7ddcb" xml:space="preserve">
+    <value>Hantera vattenstämplar</value>
+  </data>
+  <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
+    <value>Mallar för redigeraren, för att använda på bilder och för export.</value>
+  </data>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
+    <value>Ingen vattenstämpel har sparats än. Skapa en i snabbmenyn under Justeringar, Hantera vattenstämplar, eller i redigeraren med verktyget Vattenstämpel.</value>
+  </data>
+  <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
+    <value>Bildfilen hittades inte: {0}</value>
+  </data>
+  <data name="Diesen_Namen_tr_gt_schon_ein_anderes_Wasserzeich_48b982fa" xml:space="preserve">
+    <value>En annan vattenstämpel har redan det här namnet.</value>
+  </data>
+  <data name="Dieses_Wasserzeichen_enth_lt_keinen_Text_und_kei_9339fa7e" xml:space="preserve">
+    <value>Den här vattenstämpeln innehåller varken text eller bild.</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einem_Text_anlegen_7f6aee1c" xml:space="preserve">
+    <value>Skapa en ny vattenstämpel av en text</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einer_Bilddatei_anle_1a4b05eb" xml:space="preserve">
+    <value>Skapa en ny vattenstämpel av en bildfil</value>
+  </data>
+  <data name="Noch_kein_Wasserzeichen_gespeichert_b532b27a" xml:space="preserve">
+    <value>Ingen vattenstämpel sparad än</value>
+  </data>
+  <data name="Lege_eine_Vorlage_aus_einem_Text_oder_aus_einem__724dbe97" xml:space="preserve">
+    <value>Skapa en mall av en text eller en bild, till exempel ditt namn eller din logotyp.</value>
+  </data>
+  <data name="Neu_aus_Bild_b5fb94f3" xml:space="preserve">
+    <value>Ny av bild</value>
+  </data>
+  <data name="Neu_aus_Text_abc17738" xml:space="preserve">
+    <value>Ny av text</value>
+  </data>
+  <data name="Vorschau_auf_86e8158b" xml:space="preserve">
+    <value>Förhandsvisa på</value>
+  </data>
+  <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
+    <value>Bildens storlek i förhandsvisningen. På en mindre bild ser samma vattenstämpel större ut. Mallen ändras inte av det.</value>
   </data>
 </root>

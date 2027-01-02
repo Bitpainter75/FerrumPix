@@ -4214,6 +4214,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(DialogShowsCompareMetadata))
                 Me.RaisePropertyChanged(NameOf(DialogShowsAdjustmentPresetSave))
                 Me.RaisePropertyChanged(NameOf(DialogShowsAdjustmentPresetManager))
+                Me.RaisePropertyChanged(NameOf(DialogShowsWatermarkManager))
                 Me.RaisePropertyChanged(NameOf(DialogShowsModelDownload))
                 Me.RaisePropertyChanged(NameOf(DialogShowsImport))
                 Me.RaisePropertyChanged(NameOf(DialogShowsBackup))
@@ -4301,6 +4302,7 @@ Namespace ViewModels
                        _dialogKind <> AppDialogKind.DiagnosticLog AndAlso
                        _dialogKind <> AppDialogKind.AdjustmentPresetSave AndAlso
                        _dialogKind <> AppDialogKind.AdjustmentPresetManager AndAlso
+                       _dialogKind <> AppDialogKind.WatermarkManager AndAlso
                        _dialogKind <> AppDialogKind.SaveAs
             End Get
         End Property
@@ -5480,6 +5482,10 @@ Namespace ViewModels
                 ' traegt Name, "Anwenden" und vier Symbolknoepfe, aufgeklappt stehen die Regler in
                 ' drei Spalten; der Baum braucht Platz fuer Einrueckung, Zaehler und drei Knoepfe.
                 If DialogShowsAdjustmentPresetManager Then Return 1040
+                ' Wasserzeichen verwalten: die Vorschau ist die Hauptflaeche, daneben stehen die
+                ' Bedienelemente in der Breite des Editors. In einem kleineren Fenster so breit, wie
+                ' dort Platz ist.
+                If DialogShowsWatermarkManager Then Return Math.Min(1320, Math.Max(640, _dialogAreaWidth - 32))
                 If DialogShowsBackupOrRestore Then Return 620
                 Return 440
             End Get
@@ -7103,6 +7109,61 @@ Namespace ViewModels
             End Try
         End Function
 
+        ' ---------------------------------------------------------------- Wasserzeichen verwalten
+
+        Private _dialogWatermarkManager As WatermarkManagerViewModel
+        Private _dialogAreaWidth As Double = 1400
+
+        Public ReadOnly Property DialogShowsWatermarkManager As Boolean
+            Get
+                Return _dialogKind = AppDialogKind.WatermarkManager
+            End Get
+        End Property
+
+        ''' <summary>Der Inhalt von "Wasserzeichen verwalten"; eigener Datenkontext der Ansicht.</summary>
+        Public Property DialogWatermarkManager As WatermarkManagerViewModel
+            Get
+                Return _dialogWatermarkManager
+            End Get
+            Private Set(value As WatermarkManagerViewModel)
+                Me.RaiseAndSetIfChanged(_dialogWatermarkManager, value)
+            End Set
+        End Property
+
+        ''' <summary>Wie breit das Fenster ist, in dem der Dialog steht (DialogOverlayView).</summary>
+        Friend Sub NoteDialogAreaWidth(width As Double)
+            If width <= 0 OrElse Math.Abs(width - _dialogAreaWidth) < 0.5 Then Return
+            _dialogAreaWidth = width
+            If DialogShowsWatermarkManager Then Me.RaisePropertyChanged(NameOf(DialogWidth))
+        End Sub
+
+        ''' <summary>Der Menueeintrag "Wasserzeichen verwalten". Arbeitet an keinem Bild und wechselt
+        ''' die Ansicht nicht.</summary>
+        Public Async Sub ShowWatermarkManager() Implements IViewerHost.ShowWatermarkManager, IEditorHost.ShowWatermarkManager
+            Try
+                Await ShowWatermarkManagerAsync()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("MainWindow.WatermarkManager", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Zeigt das Fenster, bis es geschlossen wird. "Speichern" schreibt alle Aenderungen,
+        ''' "Abbrechen" und ESC verwerfen sie. Danach kennt auch ein offener Editor den neuen Stand;
+        ''' was auf einem Bild schon gesetzt ist, aendert sich nicht.</summary>
+        Friend Async Function ShowWatermarkManagerAsync() As Task
+            Dim manager As New WatermarkManagerViewModel()
+            DialogWatermarkManager = manager
+            Try
+                Dim confirmed = Await ShowDialogAsync(AppDialogKind.WatermarkManager, "Wasserzeichen verwalten",
+                                                      "Vorlagen für den Editor, zum Anwenden auf Bilder und für den Export.",
+                                                      "", "Speichern", "Abbrechen")
+                If confirmed IsNot Nothing AndAlso manager.Save() Then Editor?.ReloadWatermarkPresets()
+            Finally
+                manager.Release()
+                If DialogWatermarkManager Is manager Then DialogWatermarkManager = Nothing
+            End Try
+        End Function
+
         ' ---------------------------------------------------------------- Katalog und Dateien
 
         Private _dialogCatalogTransferToCatalog As Boolean
@@ -7415,7 +7476,7 @@ Namespace ViewModels
             Next
 
             If _dialogWatermarkPresets.Count = 0 Then
-                Await ShowMessageAsync(LocalizationService.T("Wasserzeichen anwenden"), LocalizationService.T("Es ist kein gespeichertes Wasserzeichen vorhanden."))
+                Await ShowMessageAsync(LocalizationService.T("Wasserzeichen anwenden"), LocalizationService.T("Es ist noch kein Wasserzeichen gespeichert. Anlegen lässt es sich im Kontextmenü unter Anpassungen, Wasserzeichen verwalten, oder im Editor mit dem Werkzeug Wasserzeichen."))
                 Return Nothing
             End If
 

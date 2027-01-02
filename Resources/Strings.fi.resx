@@ -3459,9 +3459,6 @@
   <data name="Das_ausgew_hlte_Wasserzeichen_enth_lt_keinen_Tex_a7ed1bb8" xml:space="preserve">
     <value>Valittu vesileima ei sisällä tekstiä eikä kuvaa.</value>
   </data>
-  <data name="Es_ist_kein_gespeichertes_Wasserzeichen_vorhande_ce5b2dd6" xml:space="preserve">
-    <value>Tallennettua vesileimaa ei ole.</value>
-  </data>
   <data name="Immich_Export_fehlgeschlagen_7c7125df" xml:space="preserve">
     <value>Vienti Immichiin epäonnistui</value>
   </data>
@@ -16115,5 +16112,47 @@
   </data>
   <data name="Die_Aufnahmen_haben_verschiedene_Brennweiten_Das_eae6f5ae" xml:space="preserve">
     <value>Kuvissa on eri polttovälit. Panoraama voi siksi vääristyä vinoksi.</value>
+  </data>
+  <data name="Wasserzeichen_verwalten_a4e7ddcb" xml:space="preserve">
+    <value>Hallitse vesileimoja</value>
+  </data>
+  <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
+    <value>Mallit muokkainta, kuviin lisäämistä ja vientiä varten.</value>
+  </data>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
+    <value>Yhtään vesileimaa ei ole vielä tallennettu. Luo sellainen pikavalikon kohdassa Säädöt, Hallitse vesileimoja, tai muokkaimessa Vesileima-työkalulla.</value>
+  </data>
+  <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
+    <value>Kuvatiedostoa ei löytynyt: {0}</value>
+  </data>
+  <data name="Diesen_Namen_tr_gt_schon_ein_anderes_Wasserzeich_48b982fa" xml:space="preserve">
+    <value>Toisella vesileimalla on jo tämä nimi.</value>
+  </data>
+  <data name="Dieses_Wasserzeichen_enth_lt_keinen_Text_und_kei_9339fa7e" xml:space="preserve">
+    <value>Tässä vesileimassa ei ole tekstiä eikä kuvaa.</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einem_Text_anlegen_7f6aee1c" xml:space="preserve">
+    <value>Luo uusi vesileima tekstistä</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einer_Bilddatei_anle_1a4b05eb" xml:space="preserve">
+    <value>Luo uusi vesileima kuvatiedostosta</value>
+  </data>
+  <data name="Noch_kein_Wasserzeichen_gespeichert_b532b27a" xml:space="preserve">
+    <value>Ei vielä tallennettuja vesileimoja</value>
+  </data>
+  <data name="Lege_eine_Vorlage_aus_einem_Text_oder_aus_einem__724dbe97" xml:space="preserve">
+    <value>Luo malli tekstistä tai kuvasta, esimerkiksi nimestäsi tai logostasi.</value>
+  </data>
+  <data name="Neu_aus_Bild_b5fb94f3" xml:space="preserve">
+    <value>Uusi kuvasta</value>
+  </data>
+  <data name="Neu_aus_Text_abc17738" xml:space="preserve">
+    <value>Uusi tekstistä</value>
+  </data>
+  <data name="Vorschau_auf_86e8158b" xml:space="preserve">
+    <value>Esikatselukuva</value>
+  </data>
+  <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
+    <value>Kuvan koko esikatselussa. Pienemmässä kuvassa sama vesileima näyttää suuremmalta. Malli ei muutu tästä.</value>
   </data>
 </root>

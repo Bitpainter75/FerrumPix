@@ -50,9 +50,11 @@ Namespace Controls.EditorPanels
             textBox?.AddHandler(KeyDownEvent, AddressOf OnAnnotationTextKeyDown, RoutingStrategies.Tunnel)
         End Sub
 
-        Private Async Function PickSingleImagePathAsync(title As String) As Task(Of String)
+        ''' <summary>Fragt nach einer Bilddatei fuer ein Objekt oder Wasserzeichen; auch fuer
+        ''' "Wasserzeichen verwalten".</summary>
+        Friend Shared Async Function PickSingleImagePathAsync(owner As Avalonia.Visual, title As String) As Task(Of String)
             Try
-                Dim topLevel As TopLevel = TopLevel.GetTopLevel(Me)
+                Dim topLevel As TopLevel = TopLevel.GetTopLevel(owner)
                 If topLevel Is Nothing Then Return Nothing
                 Dim files = Await Views.FolderRootPickers.OpenFilePickerAsync(topLevel,New FilePickerOpenOptions With {
                     .Title = title,
@@ -73,7 +75,7 @@ Namespace Controls.EditorPanels
             Try
                 Dim vm = TryCast(DataContext, EditorViewModel)
                 If vm Is Nothing Then Return
-                Dim path = Await PickSingleImagePathAsync("Bild auswählen")
+                Dim path = Await PickSingleImagePathAsync(Me, "Bild auswählen")
                 If Not String.IsNullOrWhiteSpace(path) Then Await vm.InsertImageAtCurrentPositionAsync(path)
             Catch ex As Exception
                 ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher
@@ -86,7 +88,7 @@ Namespace Controls.EditorPanels
             Try
                 Dim vm = TryCast(DataContext, EditorViewModel)
                 If vm Is Nothing Then Return
-                Dim path = Await PickSingleImagePathAsync("Wasserzeichen-Bild auswählen")
+                Dim path = Await PickSingleImagePathAsync(Me, "Wasserzeichen-Bild auswählen")
                 If Not String.IsNullOrWhiteSpace(path) Then vm.SetWatermarkImagePath(path)
             Catch ex As Exception
                 ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher

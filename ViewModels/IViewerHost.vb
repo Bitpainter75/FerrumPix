@@ -34,6 +34,7 @@ Namespace ViewModels
         Sub ToggleFullscreen()
         Sub RefreshWindowTitle()
         Sub ShowNewDocumentDialog()
+        Sub ShowWatermarkManager()
         ReadOnly Property IsFullscreen As Boolean
         ''' <summary>Ein Vollbild, das aus einem noch nicht gespeicherten Editorbild geöffnet wurde,
         ''' zeigt bewusst nur dieses Bild: Weiterblättern würde die offene Bearbeitung verdecken.

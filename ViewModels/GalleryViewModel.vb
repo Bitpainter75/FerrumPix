@@ -2470,6 +2470,7 @@ Namespace ViewModels
         Public ReadOnly Property DuplicateSelectedCommand As ICommand
         Public ReadOnly Property ResizeSelectedCommand As ICommand
         Public ReadOnly Property ApplyWatermarkSelectedCommand As ICommand
+        Public ReadOnly Property ManageWatermarksCommand As ICommand
         Public ReadOnly Property PrintSelectedCommand As ICommand
         Public ReadOnly Property BatchConvertSelectedCommand As ICommand
         ''' <summary>Wo das Kontextmenue geoeffnet wurde und welche Elemente es meint. Beides
@@ -2932,6 +2933,7 @@ Namespace ViewModels
             DuplicateSelectedCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, DuplicateSelectedAsync()))
             ' CreateFromTask: der Befehl bleibt bis zum Ende des Laufs gesperrt (siehe ResizeSelectedAsync).
             ResizeSelectedCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, ResizeSelectedAsync()))
+            ManageWatermarksCommand = ReactiveCommand.Create(Sub() _mainVm?.ShowWatermarkManager())
             ApplyWatermarkSelectedCommand = ReactiveCommand.Create(Sub() If Not RefuseOfflineSelection() Then ApplyWatermarkSelected())
             BatchConvertSelectedCommand = ReactiveCommand.Create(Sub() If Not RefuseOfflineSelection() Then BatchConvertSelected())
             ToggleFullscreenCommand = ReactiveCommand.Create(Sub() If Not RefuseOfflineSelection() Then _mainVm?.ToggleFullscreen())
@@ -18228,7 +18230,9 @@ Namespace ViewModels
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
 
-        Private Shared Function CreateWatermarkAnnotation(preset As WatermarkPresetSettings) As ImageAnnotation
+        ''' <summary>Das Objekt zu einer Vorlage, wie es auf die Bilder kommt. Auch die Vorschau der
+        ''' Vorlagenverwaltung zeichnet genau dieses. Nothing ohne Text und ohne Bild.</summary>
+        Friend Shared Function CreateWatermarkAnnotation(preset As WatermarkPresetSettings) As ImageAnnotation
             If preset Is Nothing Then Return Nothing
             Dim text = If(preset.Text, "").Trim()
             Dim imagePath = If(preset.ImagePath, "").Trim()

@@ -3392,6 +3392,7 @@ Namespace Views
                 .Duplicate = vm.DuplicateSelectedCommand,
                 .ResizeImage = vm.ResizeSelectedCommand,
                 .ApplyWatermark = vm.ApplyWatermarkSelectedCommand,
+                .ManageWatermarks = vm.ManageWatermarksCommand,
                 .ApplyFilter = vm.ApplyFilterSelectedCommand,
                 .CopyAdjustments = vm.CopyAdjustmentsCommand,
                 .PasteAdjustments = vm.PasteAdjustmentsCommand,

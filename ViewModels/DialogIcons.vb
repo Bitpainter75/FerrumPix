@@ -83,6 +83,7 @@ Namespace ViewModels
                 Case AppDialogKind.ExtensionDownload : Return "puzzle-piece"
                 Case AppDialogKind.DiagnosticLog : Return "file-text"
                 Case AppDialogKind.AdjustmentPresetManager : Return "folders"
+                Case AppDialogKind.WatermarkManager : Return "copyright"
                 Case Else : Return If(hasCancel, "question", "info")
             End Select
         End Function

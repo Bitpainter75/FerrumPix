@@ -3461,9 +3461,6 @@
   <data name="Das_ausgew_hlte_Wasserzeichen_enth_lt_keinen_Tex_a7ed1bb8" xml:space="preserve">
     <value>La marca de agua seleccionada no contiene ni texto ni imagen.</value>
   </data>
-  <data name="Es_ist_kein_gespeichertes_Wasserzeichen_vorhande_ce5b2dd6" xml:space="preserve">
-    <value>No hay ninguna marca de agua guardada.</value>
-  </data>
   <data name="Immich_Export_fehlgeschlagen_7c7125df" xml:space="preserve">
     <value>Error en la exportación a Immich</value>
   </data>
@@ -16075,5 +16072,47 @@
   </data>
   <data name="Die_Aufnahmen_haben_verschiedene_Brennweiten_Das_eae6f5ae" xml:space="preserve">
     <value>Las tomas tienen distancias focales distintas. Por eso el panorama puede quedar torcido.</value>
+  </data>
+  <data name="Wasserzeichen_verwalten_a4e7ddcb" xml:space="preserve">
+    <value>Gestionar marcas de agua</value>
+  </data>
+  <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
+    <value>Plantillas para el editor, para aplicar a las fotos y para exportar.</value>
+  </data>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
+    <value>Todavía no hay ninguna marca de agua guardada. Puedes crear una en el menú contextual, en Ajustes, Gestionar marcas de agua, o en el editor con la herramienta Marca de agua.</value>
+  </data>
+  <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
+    <value>No se encontró el archivo de imagen: {0}</value>
+  </data>
+  <data name="Diesen_Namen_tr_gt_schon_ein_anderes_Wasserzeich_48b982fa" xml:space="preserve">
+    <value>Otra marca de agua ya tiene este nombre.</value>
+  </data>
+  <data name="Dieses_Wasserzeichen_enth_lt_keinen_Text_und_kei_9339fa7e" xml:space="preserve">
+    <value>Esta marca de agua no contiene texto ni imagen.</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einem_Text_anlegen_7f6aee1c" xml:space="preserve">
+    <value>Crear una marca de agua a partir de un texto</value>
+  </data>
+  <data name="Ein_neues_Wasserzeichen_aus_einer_Bilddatei_anle_1a4b05eb" xml:space="preserve">
+    <value>Crear una marca de agua a partir de un archivo de imagen</value>
+  </data>
+  <data name="Noch_kein_Wasserzeichen_gespeichert_b532b27a" xml:space="preserve">
+    <value>Aún no hay marcas de agua guardadas</value>
+  </data>
+  <data name="Lege_eine_Vorlage_aus_einem_Text_oder_aus_einem__724dbe97" xml:space="preserve">
+    <value>Crea una plantilla a partir de un texto o de una imagen, por ejemplo tu nombre o tu logotipo.</value>
+  </data>
+  <data name="Neu_aus_Bild_b5fb94f3" xml:space="preserve">
+    <value>Nueva con imagen</value>
+  </data>
+  <data name="Neu_aus_Text_abc17738" xml:space="preserve">
+    <value>Nueva con texto</value>
+  </data>
+  <data name="Vorschau_auf_86e8158b" xml:space="preserve">
+    <value>Vista previa en</value>
+  </data>
+  <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
+    <value>El tamaño de la foto en la vista previa. En una foto más pequeña, la misma marca de agua parece más grande. La plantilla no cambia por ello.</value>
   </data>
 </root>

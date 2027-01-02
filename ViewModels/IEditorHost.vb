@@ -38,6 +38,7 @@ Namespace ViewModels
         ''' <summary>Zur Galerie wechseln und dort alle Bilder mit diesem Stichwort zeigen.</summary>
         Sub OpenTagSearchInGallery(tag As String)
         Sub ShowNewDocumentDialog()
+        Sub ShowWatermarkManager()
         Sub ShowGalleryAtRealFolder()
         ''' <summary>Umbenennen laeuft ueber den Rahmen, weil dort der Dialog sitzt. Der
         ''' Rueckruf bekommt den NEUEN Pfad - der Editor muss sein geoeffnetes Bild nachziehen.</summary>
