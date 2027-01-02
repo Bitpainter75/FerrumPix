@@ -2441,10 +2441,24 @@ Namespace ViewModels
         ''' <summary>Gibt der KOPIE eines Objekts eine eigene Ebenenmaske.
         '''
         ''' Wer die Maske der Kopie nachmalt, meint die Kopie und nicht zugleich das Original. Ohne
-        ''' Maske bleibt alles, wie es ist.</summary>
-        Private Sub GiveCopyItsOwnMask(copy As ImageAnnotation)
+        ''' Maske bleibt alles, wie es ist.
+        '''
+        ''' Die Kopie liegt um <paramref name="offsetX"/> und <paramref name="offsetY"/> neben dem Original,
+        ''' und ihre Maske geht mit wie beim Verschieben (EditorViewModelMaskFollow.vb). Bei einem
+        ''' verankerten Objekt tragen die Felder den Abstand zum Anker, dort bleibt sie auch beim
+        ''' Verschieben liegen.</summary>
+        Private Sub GiveCopyItsOwnMask(copy As ImageAnnotation, offsetX As Single, offsetY As Single)
             If copy Is Nothing Then Return
             copy.MaskId = CloneMaskForCopy(copy.MaskId)
+            If String.IsNullOrEmpty(copy.Anchor) Then OffsetMaskOfCopy(copy.MaskId, offsetX, offsetY)
+        End Sub
+
+        ''' <summary>Versetzt die Maske einer Kopie im Quellraum. Nur fuer eine eben angelegte Abschrift.</summary>
+        Private Sub OffsetMaskOfCopy(maskId As String, offsetX As Single, offsetY As Single)
+            If String.IsNullOrEmpty(maskId) Then Return
+            ImageProcessor.TransformMaskByMatrix(
+                _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso String.Equals(m.Id, maskId, StringComparison.Ordinal)),
+                SKMatrix.CreateTranslation(offsetX, offsetY))
         End Sub
 
         ''' <summary>Dasselbe fuer die KOPIE einer Korrekturebene. „Duplizieren" heisst eine

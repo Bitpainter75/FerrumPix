@@ -4162,7 +4162,20 @@ Namespace ViewModels
             Dim isSource = Function(a As ImageAnnotation) a IsNot Nothing AndAlso annotationIds.Contains(a.Id)
             Dim isSourceLayer = Function(l As MaskedAdjustmentLayer) l IsNot Nothing AndAlso layerIds.Contains(l.Id)
             Dim wholeGroups = GroupsContainedIn(isSource, isSourceLayer)
+            ' Um so viel liegen die Kopien der Objekte neben ihren Vorlagen. Masken von Gruppen und
+            ' Korrekturebenen gehen mit, soweit sie zu kopierten Objekten gehoeren.
+            Dim displaySize = GetAnnotationDisplayPixelSize()
+            Dim offsetX = CSng(Math.Max(1.0, displaySize.Width * 0.02))
+            Dim offsetY = CSng(Math.Max(1.0, displaySize.Height * 0.02))
+            Dim movingGroups = New HashSet(Of String)(_annotationGroups.Where(
+                Function(g)
+                    Dim members = AnnotationsInGroupTree(g.Id).ToList()
+                    Return members.Count > 0 AndAlso members.All(Function(a) isSource(a) AndAlso String.IsNullOrEmpty(a.Anchor))
+                End Function).Select(Function(g) g.Id), StringComparer.Ordinal)
             Dim groupCopies = CopyGroups(wholeGroups)
+            For Each copied In groupCopies.Where(Function(pair) movingGroups.Contains(pair.Key)).ToList()
+                OffsetMaskOfCopy(_annotationGroups.First(Function(g) g.Id = copied.Value).MaskId, offsetX, offsetY)
+            Next
             Dim groupOfCopy = Function(groupId As String) As String
                                   Dim copiedId As String = Nothing
                                   Return If(groupCopies.TryGetValue(If(groupId, ""), copiedId), copiedId, If(groupId, ""))
@@ -4174,8 +4187,11 @@ Namespace ViewModels
                           End Function
 
             Dim annotationCopies As New Dictionary(Of String, String)(StringComparer.Ordinal)
-            Dim dirty = CopyAnnotationsAboveSources(isSource, levelOf, groupOfCopy, annotationCopies)
-            Dim layerCopies = CopyAdjustmentLayersAboveSources(isSourceLayer, levelOf, groupOfCopy, annotationCopies)
+            Dim dirty = CopyAnnotationsAboveSources(isSource, levelOf, groupOfCopy, annotationCopies, offsetX, offsetY)
+            Dim movesWithObjects = Function(l As MaskedAdjustmentLayer) _annotations.Any(Function(a) a IsNot Nothing AndAlso a.Id = l.StackAboveAnnotationId AndAlso
+                                       annotationCopies.ContainsKey(a.Id) AndAlso String.IsNullOrEmpty(a.Anchor)) OrElse
+                                       AnnotationGroupChain(l.GroupId).Any(Function(g) groupCopies.ContainsKey(g.Id) AndAlso movingGroups.Contains(g.Id))
+            Dim layerCopies = CopyAdjustmentLayersAboveSources(isSourceLayer, levelOf, groupOfCopy, annotationCopies, movesWithObjects, offsetX, offsetY)
 
             RebuildLayerRows()
             Dim headerId = If(markGroupRow AndAlso wholeGroups.Count = 1, groupCopies(wholeGroups.First()), "")
@@ -4240,12 +4256,11 @@ Namespace ViewModels
 
         ''' <summary>Der Teil von <see cref="DuplicateLayers"/> fuer die Objekte.</summary>
         ''' <param name="copies">Nimmt zu jeder Vorlage die Kennung ihrer Kopie auf.</param>
+        ''' <param name="offsetX">Der Versatz der Kopien im Quellraum, samt ihren Masken.</param>
         ''' <returns>Die Flaeche der Kopien.</returns>
         Private Function CopyAnnotationsAboveSources(isSource As Func(Of ImageAnnotation, Boolean), levelOf As Func(Of String, String),
-                                                     groupOfCopy As Func(Of String, String), copies As Dictionary(Of String, String)) As SKRectI
-            Dim displaySize = GetAnnotationDisplayPixelSize()
-            Dim offsetX = CSng(Math.Max(1.0, displaySize.Width * 0.02))
-            Dim offsetY = CSng(Math.Max(1.0, displaySize.Height * 0.02))
+                                                     groupOfCopy As Func(Of String, String), copies As Dictionary(Of String, String),
+                                                     offsetX As Single, offsetY As Single) As SKRectI
             Dim dirty = SKRectI.Empty
             Dim position = 0
             While position < _annotations.Count
@@ -4266,7 +4281,7 @@ Namespace ViewModels
                     Dim copy = a.Clone()
                     copy.Id = Guid.NewGuid().ToString("N")
                     copy.GroupId = groupOfCopy(a.GroupId)
-                    GiveCopyItsOwnMask(copy)
+                    GiveCopyItsOwnMask(copy, offsetX, offsetY)
                     copy.XPixels += offsetX
                     copy.YPixels += offsetY
                     _annotations.Insert(insertAt, copy)
@@ -4285,7 +4300,9 @@ Namespace ViewModels
         ''' sie je Anker (StackAboveAnnotationId), die Bloecke bilden sich deshalb innerhalb desselben.</summary>
         ''' <returns>Die Kennungen der Kopien in Stapelfolge.</returns>
         Private Function CopyAdjustmentLayersAboveSources(isSource As Func(Of MaskedAdjustmentLayer, Boolean), levelOf As Func(Of String, String),
-                                                          groupOfCopy As Func(Of String, String), annotationCopies As Dictionary(Of String, String)) As List(Of String)
+                                                          groupOfCopy As Func(Of String, String), annotationCopies As Dictionary(Of String, String),
+                                                          movesWithObjects As Func(Of MaskedAdjustmentLayer, Boolean),
+                                                          offsetX As Single, offsetY As Single) As List(Of String)
             Dim created As New HashSet(Of String)(StringComparer.Ordinal)
             For Each sequence In _maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing).GroupBy(Function(l) If(l.StackAboveAnnotationId, "")).
                                                           Select(Function(g) g.ToList()).ToList()
@@ -4311,6 +4328,7 @@ Namespace ViewModels
                         Dim anchorId As String = Nothing
                         If annotationCopies.TryGetValue(If(source.StackAboveAnnotationId, ""), anchorId) Then copy.StackAboveAnnotationId = anchorId
                         GiveCopyItsOwnMask(copy)
+                        If movesWithObjects(source) Then OffsetMaskOfCopy(copy.MaskId, offsetX, offsetY)
                         _maskedAdjustmentLayers.Insert(insertAt, copy)
                         created.Add(copy.Id)
                         insertAt += 1
@@ -34584,9 +34602,10 @@ Namespace ViewModels
             PushUndo(LocalizationService.T("Ebene dupliziert"))
             Dim copy = _annotations(_selectedAnnotationIndex).Clone()
             copy.Id = Guid.NewGuid().ToString("N")
-            GiveCopyItsOwnMask(copy)
-            copy.XPixels += 24
-            copy.YPixels += 24
+            Const Offset As Single = 24
+            GiveCopyItsOwnMask(copy, Offset, Offset)
+            copy.XPixels += Offset
+            copy.YPixels += Offset
             _annotations.Insert(_selectedAnnotationIndex + 1, copy)
             SelectedAnnotationIndex = _selectedAnnotationIndex + 1
             RaiseResetButtonStateChanged()

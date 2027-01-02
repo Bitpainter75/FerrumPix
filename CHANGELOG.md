@@ -158,6 +158,9 @@
   It now moves to the layers that were in the group. A layer that already has a mask keeps both, combined into one. Where
   layers overlap and the mask is only partly opaque, the picture can look slightly different there.
 
+- **The mask of a copy moves with the copy.** When you duplicated or pasted an object or a group, the copy was placed a
+  little to the side, but its mask stayed in the old place. Now it covers the same part of the copy as of the original.
+
 - **An open layer mask no longer turns into a correction layer.** When you deselected the layer or group while its mask was
   open and then switched to an adjustment tool, a correction layer with a second mask appeared. Now the mask is closed,
   and the sliders work on the picture.
