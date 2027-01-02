@@ -12,7 +12,8 @@ Namespace Views
     ''' ENTF im Editor: am Fenster-Tunnel, damit sie unabhaengig vom Fokus wirkt. WAS sie trifft,
     ''' entscheidet <c>EditorViewModel.ApplyDeleteShortcut</c>; hier steht nur, wem die Taste gehoert
     ''' und dass eine GEHALTENE Taste hoechstens einmal loescht. Sonst fielen nacheinander Licht,
-    ''' Ebene und Datei, und nach der Datei ginge es in der Galerie weiter.
+    ''' Ebene und Datei, und nach der Datei ginge es in der Galerie weiter. Dort und im Betrachter gilt
+    ''' dasselbe: ohne Rueckfrage fiele sonst ein Bild nach dem anderen.
     ''' </summary>
     Partial Public Class MainWindow
 
@@ -42,7 +43,7 @@ Namespace Views
             _deleteHoldRemovesDraftPoints = False
         End Sub
 
-        ''' <summary>Die Wiederholung einer im Editor gedrueckten ENTF-Taste. True heisst: verbraucht,
+        ''' <summary>Die Wiederholung einer gehaltenen ENTF-Taste. True heisst: verbraucht,
         ''' in jedem Modus, denn nach dem Loeschen der Datei steht die Galerie da. Ein Textfeld
         ''' behaelt seine Wiederholungen.</summary>
         Private Function SwallowsHeldDelete(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
@@ -64,6 +65,16 @@ Namespace Views
             e.Handled = True
             Return True
         End Function
+
+        ''' <summary>Der erste Druck auf ENTF in Galerie oder Betrachter: merkt ihn sich, damit die
+        ''' Wiederholungen nichts Weiteres loeschen. Was er trifft, entscheidet die Ansicht.</summary>
+        Private Sub NoteDeleteKey(vm As MainWindowViewModel, e As KeyEventArgs)
+            If e.Key <> Key.Delete OrElse PlatformShortcutService.IsTextFieldSource(e.Source) Then Return
+            If vm.CurrentMode <> AppMode.Gallery AndAlso vm.CurrentMode <> AppMode.Viewer Then Return
+            _deleteKeyHeld = True
+            _deleteReleasedTick = 0
+            _deleteHoldRemovesDraftPoints = False
+        End Sub
 
         ''' <summary>Der erste Druck auf ENTF im Editor. False heisst: die Taste geht an das Element
         ''' mit dem Fokus. Ein Textfeld loescht Zeichen, die Verlaufsleiste ihren markierten Farbstopp.

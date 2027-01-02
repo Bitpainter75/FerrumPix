@@ -62,6 +62,9 @@
 - **Typing in the info sidebar of the viewer stays in the field.** DEL and F2 in the keyword or name field deleted or
   renamed the picture, and ESC closed the viewer. Now they work on the text, and ESC leaves the field first.
 
+- **Holding DEL deletes only once.** If you have turned off the question before deleting, keeping the key pressed in the
+  gallery or the viewer deleted one picture after the other. Now every press deletes once.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.

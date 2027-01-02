@@ -1847,6 +1847,7 @@ Namespace Views
                 '
                 ' WAS die Taste bedeutet, steht weiterhin an einer einzigen Stelle im ViewModel.
                 If HandleEditorDelete(vm, e) Then Return
+                NoteDeleteKey(vm, e)
 
                 ' F1 zeigt die Tastenkuerzel, in jedem Modus und auch im Vollbild - aus demselben
                 ' Grund wie F11 darunter hier oben im Tunnel.
