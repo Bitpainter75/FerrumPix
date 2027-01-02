@@ -16155,6 +16155,21 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>Velikost obrázku v náhledu. Na menším obrázku vypadá stejný vodoznak větší. Šablona se tím nemění.</value>
   </data>
+  <data name="Ebenen_dupliziert_7f1204a8" xml:space="preserve">
+    <value>Vrstvy duplikovány</value>
+  </data>
+  <data name="Ebenen_kopiert_f3bb8092" xml:space="preserve">
+    <value>Vrstvy zkopírovány</value>
+  </data>
+  <data name="Ebenen_eingef_gt_8bfd1e88" xml:space="preserve">
+    <value>Vrstvy vloženy</value>
+  </data>
+  <data name="Anpassungen_der_markierten_Objekte_verwerfen_3b728b30" xml:space="preserve">
+    <value>Zahodit úpravy označených objektů</value>
+  </data>
+  <data name="Anpassungen_der_Objekte_verworfen_e5a196c0" xml:space="preserve">
+    <value>Úpravy objektů zahozeny</value>
+  </data>
   <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
     <value>Úpravy vloženy do označeného objektu bez geometrie: ta platí jen pro celý snímek.</value>
   </data>

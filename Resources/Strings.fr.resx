@@ -16115,6 +16115,21 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>La taille de la photo dans l'aperçu. Sur une photo plus petite, le même filigrane paraît plus grand. Le modèle n'en est pas modifié.</value>
   </data>
+  <data name="Ebenen_dupliziert_7f1204a8" xml:space="preserve">
+    <value>Calques dupliqués</value>
+  </data>
+  <data name="Ebenen_kopiert_f3bb8092" xml:space="preserve">
+    <value>Calques copiés</value>
+  </data>
+  <data name="Ebenen_eingef_gt_8bfd1e88" xml:space="preserve">
+    <value>Calques collés</value>
+  </data>
+  <data name="Anpassungen_der_markierten_Objekte_verwerfen_3b728b30" xml:space="preserve">
+    <value>Supprimer les réglages des objets sélectionnés</value>
+  </data>
+  <data name="Anpassungen_der_Objekte_verworfen_e5a196c0" xml:space="preserve">
+    <value>Réglages des objets abandonnés</value>
+  </data>
   <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
     <value>Réglages collés dans l'objet sélectionné, sans la géométrie : elle ne concerne que la photo entière.</value>
   </data>

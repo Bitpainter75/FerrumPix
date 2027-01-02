@@ -491,48 +491,52 @@ Namespace ViewModels
             RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(row.Annotation))
         End Sub
 
-        ''' <summary>Die eigenen Anpassungen einer Ebene VERWERFEN. Anders als das Ausschalten ist das
-        ''' endgültig (bis zum Rückgängig): die Ebene rendert danach wieder wie unbearbeitet, und das
-        ''' Symbol verschwindet aus ihrer Zeile.</summary>
+        ''' <summary>Die eigenen Anpassungen aller markierten Objekte VERWERFEN, mit <paramref name="row"/>
+        ''' die des Objekts dieser Zeile. Anders als das Ausschalten ist das endgültig (bis zum
+        ''' Rückgängig): die Ebene rendert danach wieder wie unbearbeitet, und das Symbol verschwindet aus
+        ''' ihrer Zeile.</summary>
         Public Sub ClearLayerAdjustments(row As LayerPanelRow)
-            Dim target = If(row?.Annotation, CurrentObject())
-            If target Is Nothing OrElse target.Adjustments Is Nothing Then Return
-            If Not target.Adjustments.HasPixelAdjustments() Then Return
-            Dim targetId = target.Id
+            Dim affected = If(row?.Annotation Is Nothing, SelectedAnnotations.ToList(), New List(Of ImageAnnotation) From {row.Annotation}).
+                Where(AddressOf HasOwnAdjustments).Select(Function(a) a.Id).ToList()
+            If affected.Count = 0 Then Return
             ' Im Objekt-Anpassungsmodus liegen die Werte zusätzlich in den Reglerfeldern. Nur das
             ' Rezept am Objekt zu löschen reicht nicht: die nächste Eigenschaftsänderung (etwa
-            ' Glühen) schriebe über PushObjectAdjustValuesToTargets genau diese alten Werte wieder
-            ' zurück. Den Modus erst sauber abschließen, dann das Objekt neu suchen (ApplyAdjustments
-            ' ersetzt die Annotationen durch Klone) und verwerfen. Der anschließende Refresh lädt
-            ' für das markierte Objekt den neutralen Stand, während die Bildwerte geparkt bleiben.
-            If Object.ReferenceEquals(target, CurrentObject()) AndAlso IsObjectAdjustModeActive() AndAlso
-               _objectAdjustIndex = _selectedAnnotationIndex Then
-                CommitObjectAdjustModeToModel()
-                target = _annotations.FirstOrDefault(Function(a) a IsNot Nothing AndAlso
-                    String.Equals(a.Id, targetId, StringComparison.Ordinal))
-                If target Is Nothing OrElse target.Adjustments Is Nothing OrElse
-                   Not target.Adjustments.HasPixelAdjustments() Then Return
+            ' Glühen) schriebe genau diese alten Werte wieder zurück. Den Modus erst sauber
+            ' abschließen, dann die Objekte neu suchen (ApplyAdjustments ersetzt sie durch Klone). Der
+            ' anschließende Refresh lädt für das markierte Objekt den neutralen Stand, während die
+            ' Bildwerte geparkt bleiben.
+            CommitObjectAdjustModeToModel()
+            Dim targets = _annotations.Where(Function(a) a IsNot Nothing AndAlso affected.Contains(a.Id) AndAlso HasOwnAdjustments(a)).ToList()
+            If targets.Count = 0 Then
+                RefreshObjectAdjustMode()
+                Return
             End If
             PushUndo()
-            target.Adjustments = Nothing
-            target.AdjustmentsHidden = False
+            Dim dirty = SKRectI.Empty
+            For Each target In targets
+                target.Adjustments = Nothing
+                target.AdjustmentsHidden = False
+                dirty = ImageProcessor.UnionRects(dirty, ComputeSceneDirtyRectFor(target))
+            Next
             _hasChanges = True
             ' Die Regler zeigen die Werte der markierten Ebene - nach dem Verwerfen müssen sie den
             ' neutralen Stand zeigen, sonst stünde dort noch, was es nicht mehr gibt.
-            If Object.ReferenceEquals(target, CurrentObject()) Then RefreshObjectAdjustMode()
+            RefreshObjectAdjustMode()
             RebuildLayerRows()
             RaiseResetButtonStateChanged()
-            NameHistoryStep(LocalizationService.T("Anpassungen der Ebene verworfen"))
-            RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(target))
+            NameHistoryStep(If(targets.Count > 1, LocalizationService.T("Anpassungen der Objekte verworfen"), LocalizationService.T("Anpassungen der Ebene verworfen")))
+            RefreshOverlayAfterAnnotationChange(dirty)
         End Sub
 
-        ''' <summary>Trägt die markierte Ebene eigene Anpassungen? Der Kontextmenü-Eintrag zum
+        Private Shared Function HasOwnAdjustments(annotation As ImageAnnotation) As Boolean
+            Return annotation?.Adjustments IsNot Nothing AndAlso annotation.Adjustments.HasPixelAdjustments()
+        End Function
+
+        ''' <summary>Trägt ein markiertes Objekt eigene Anpassungen? Der Kontextmenü-Eintrag zum
         ''' Verwerfen hängt daran.</summary>
         Public ReadOnly Property SelectedLayerHasOwnAdjustments As Boolean
             Get
-                Dim target = CurrentObject()
-                Return target IsNot Nothing AndAlso target.Adjustments IsNot Nothing AndAlso
-                       target.Adjustments.HasPixelAdjustments()
+                Return SelectedAnnotations.Any(AddressOf HasOwnAdjustments)
             End Get
         End Property
 

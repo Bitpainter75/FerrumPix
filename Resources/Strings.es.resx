@@ -16115,6 +16115,21 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>El tamaño de la foto en la vista previa. En una foto más pequeña, la misma marca de agua parece más grande. La plantilla no cambia por ello.</value>
   </data>
+  <data name="Ebenen_dupliziert_7f1204a8" xml:space="preserve">
+    <value>Capas duplicadas</value>
+  </data>
+  <data name="Ebenen_kopiert_f3bb8092" xml:space="preserve">
+    <value>Capas copiadas</value>
+  </data>
+  <data name="Ebenen_eingef_gt_8bfd1e88" xml:space="preserve">
+    <value>Capas pegadas</value>
+  </data>
+  <data name="Anpassungen_der_markierten_Objekte_verwerfen_3b728b30" xml:space="preserve">
+    <value>Descartar los ajustes de los objetos seleccionados</value>
+  </data>
+  <data name="Anpassungen_der_Objekte_verworfen_e5a196c0" xml:space="preserve">
+    <value>Ajustes de los objetos descartados</value>
+  </data>
   <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
     <value>Ajustes pegados en el objeto seleccionado, sin la geometría: solo se aplica a la foto entera.</value>
   </data>

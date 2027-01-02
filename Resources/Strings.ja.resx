@@ -16155,6 +16155,21 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>プレビューに使う画像の大きさです。小さい画像では同じ透かしが大きく見えます。テンプレートは変わりません。</value>
   </data>
+  <data name="Ebenen_dupliziert_7f1204a8" xml:space="preserve">
+    <value>レイヤーを複製しました</value>
+  </data>
+  <data name="Ebenen_kopiert_f3bb8092" xml:space="preserve">
+    <value>選択したレイヤーをコピーしました</value>
+  </data>
+  <data name="Ebenen_eingef_gt_8bfd1e88" xml:space="preserve">
+    <value>コピーしたレイヤーを貼り付けました</value>
+  </data>
+  <data name="Anpassungen_der_markierten_Objekte_verwerfen_3b728b30" xml:space="preserve">
+    <value>選択したオブジェクトの調整を破棄します</value>
+  </data>
+  <data name="Anpassungen_der_Objekte_verworfen_e5a196c0" xml:space="preserve">
+    <value>オブジェクトの調整を破棄しました</value>
+  </data>
   <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
     <value>選択したオブジェクトに調整を貼り付けました（ジオメトリなし）：ジオメトリは写真全体にのみ適用されます。</value>
   </data>

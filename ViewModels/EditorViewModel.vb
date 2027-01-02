@@ -4117,48 +4117,155 @@ Namespace ViewModels
             End If
         End Sub
 
-        ''' <summary>Dupliziert ALLE markierten Objekte in einem Undo-Schritt; die Kopien sind danach
-        ''' markiert (und bleiben in derselben Gruppe wie ihre Vorlage). Die Kopien liegen in der
-        ''' Reihenfolge des Stapels direkt ueber ihren Vorlagen: oben angehaengt hing die Reihenfolge
-        ''' am Markieren, und ein fremdes Objekt dazwischen zerriss die Gruppe. Was im Stapel
-        ''' zusammenhaengt, bleibt als Block beisammen, samt den darauf beschraenkten Ebenen
-        ''' (ClipToLayerBelow): eine Kopie dazwischen waere sonst deren neue Basis.</summary>
+        ''' <summary>Dupliziert ALLE markierten Ebenen in einem Undo-Schritt, Objekte wie Korrekturebenen;
+        ''' die Kopien sind danach markiert. Der eine Weg fuer STRG+D, Menue, Fusszeile und das Einfuegen
+        ''' kopierter Ebenen (<see cref="DuplicateLayers"/>).</summary>
         Public Sub DuplicateSelectedAnnotations()
-            Dim originals = SelectedAnnotationIndices().Select(Function(i) _annotations(i)).ToList()
-            If originals.Count = 0 Then Return
-            If originals.Count = 1 Then
+            Dim annotationIds = DuplicableAnnotationIds()
+            Dim layerIds = SelectedAdjustmentLayers.Select(Function(l) l.Id).ToList()
+            If annotationIds.Count + layerIds.Count = 1 AndAlso Not IsMultiLayerSelection AndAlso Not IsGroupRowSelected Then
                 DuplicateSelectedAnnotation()
                 Return
             End If
-            originals = originals.Where(Function(a) a IsNot Nothing AndAlso
-                Not String.Equals(a.Kind, "Frame", StringComparison.OrdinalIgnoreCase)).ToList()
-            If originals.Count = 0 Then Return
-            ' Das Einfuegen verschiebt die Indizes: die Reglerwerte muessen vorher in ihre Ebene.
+            DuplicateLayers(annotationIds, layerIds, IsGroupRowSelected)
+        End Sub
+
+        ''' <summary>Die markierten Objekte, die sich duplizieren lassen; den Rahmen gibt es nur einmal.</summary>
+        Private Function DuplicableAnnotationIds() As List(Of String)
+            Return SelectedAnnotationIndices().Select(Function(i) _annotations(i)).
+                Where(Function(a) Not String.Equals(a.Kind, "Frame", StringComparison.OrdinalIgnoreCase)).
+                Select(Function(a) a.Id).ToList()
+        End Function
+
+        ''' <summary>Dupliziert die genannten Ebenen als einen Schritt und markiert die Kopien.
+        '''
+        ''' DIE KOPIEN liegen in der Reihenfolge des Stapels direkt ueber ihren Vorlagen, unabhaengig vom
+        ''' Markieren. Was im Stapel zusammenhaengt, bleibt als Block beisammen, samt den darauf
+        ''' beschraenkten Ebenen (ClipToLayerBelow): eine Kopie dazwischen waere sonst deren neue Basis.
+        '''
+        ''' GRUPPEN: eine Gruppe, von der alles mitkommt, wird als Gruppe kopiert, samt Untergruppen,
+        ''' Deckkraft und eigener Maske. Kommt nur ein Teil mit, liegen die Kopien in derselben Gruppe wie
+        ''' ihre Vorlagen. Eine Korrekturebene ueber einem mitkopierten Objekt haengt danach ueber dessen
+        ''' Kopie.</summary>
+        ''' <param name="markGroupRow">Danach die Kopfzeile der kopierten Gruppe markieren, wenn es genau eine ist.</param>
+        ''' <returns>Ob etwas dupliziert wurde.</returns>
+        Private Function DuplicateLayers(annotationIds As List(Of String), layerIds As List(Of String), markGroupRow As Boolean) As Boolean
+            Dim hasObjects = _annotations.Any(Function(a) a IsNot Nothing AndAlso annotationIds.Contains(a.Id))
+            Dim hasLayers = _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso layerIds.Contains(l.Id))
+            If Not hasObjects AndAlso Not hasLayers Then Return False
+            ' Das Einfuegen verschiebt die Indizes: die Reglerwerte muessen vorher in ihre Ebenen.
             CommitObjectAdjustModeToModel()
-            originals = originals.Select(Function(o) _annotations.FirstOrDefault(Function(a) a.Id = o.Id)).
-                Where(Function(a) a IsNot Nothing).ToList()
-            PushUndo(LocalizationService.T("Objekte dupliziert"))
-            Dim copies As New List(Of ImageAnnotation)()
+            CommitSelectionAdjustModeToModel()
+            If hasLayers AndAlso _hasActiveSelection Then ClearSelection(captureUndo:=False)
+            PushUndo(If(hasLayers, LocalizationService.T("Ebenen dupliziert"), LocalizationService.T("Objekte dupliziert")))
+
+            Dim isSource = Function(a As ImageAnnotation) a IsNot Nothing AndAlso annotationIds.Contains(a.Id)
+            Dim isSourceLayer = Function(l As MaskedAdjustmentLayer) l IsNot Nothing AndAlso layerIds.Contains(l.Id)
+            Dim wholeGroups = GroupsContainedIn(isSource, isSourceLayer)
+            Dim groupCopies = CopyGroups(wholeGroups)
+            Dim groupOfCopy = Function(groupId As String) As String
+                                  Dim copiedId As String = Nothing
+                                  Return If(groupCopies.TryGetValue(If(groupId, ""), copiedId), copiedId, If(groupId, ""))
+                              End Function
+            ' Die Gruppe, IN der die Kopie entsteht: bei einer ganzen Gruppe die darueber.
+            Dim levelOf = Function(groupId As String) As String
+                              Dim outermost = AnnotationGroupChain(groupId).FirstOrDefault(Function(g) wholeGroups.Contains(g.Id))
+                              Return If(outermost Is Nothing, If(groupId, ""), If(outermost.ParentGroupId, ""))
+                          End Function
+
+            Dim annotationCopies As New Dictionary(Of String, String)(StringComparer.Ordinal)
+            Dim dirty = CopyAnnotationsAboveSources(isSource, levelOf, groupOfCopy, annotationCopies)
+            Dim layerCopies = CopyAdjustmentLayersAboveSources(isSourceLayer, levelOf, groupOfCopy, annotationCopies)
+
+            RebuildLayerRows()
+            Dim headerId = If(markGroupRow AndAlso wholeGroups.Count = 1, groupCopies(wholeGroups.First()), "")
+            Dim header = If(headerId = "", Nothing, _layerRows.FirstOrDefault(Function(r) r.IsGroupHeader AndAlso r.Group IsNot Nothing AndAlso r.Group.Id = headerId))
+            If header IsNot Nothing Then
+                SelectedLayerRow = header
+            Else
+                Dim copiedIds = New HashSet(Of String)(annotationCopies.Values, StringComparer.Ordinal)
+                Dim copyIndices = IndicesOfAnnotations(_annotations.Where(Function(a) copiedIds.Contains(a.Id)).ToList())
+                SelectedAnnotationIndex = If(copyIndices.Count = 0, -1, copyIndices.Last())
+                AddExtraSelectedAnnotationsByIndex(copyIndices)
+                _extraSelectedAdjustmentLayers.Clear()
+                _selectedMaskedAdjustmentLayerId = If(layerCopies.LastOrDefault(), "")
+                _extraSelectedAdjustmentLayers.AddRange(layerCopies.Take(Math.Max(0, layerCopies.Count - 1)))
+                RebuildLayerRows()
+                RaiseLayerPanelSelectionChanged()
+                RaiseMultiSelectionChanged()
+                If hasLayers Then RefreshSelectionAdjustMode()
+            End If
+            _hasChanges = True
+            RaiseResetButtonStateChanged()
+            If hasLayers Then
+                TraceLayerInventory("„Ebenen duplizieren""")
+                SchedulePreviewUpdate()
+            Else
+                RefreshOverlayAfterAnnotationChange(dirty)
+            End If
+            Return True
+        End Function
+
+        ''' <summary>Die aeussersten Gruppen mit mehr als einer Ebene, von denen JEDE Ebene zur Menge gehoert.</summary>
+        Private Function GroupsContainedIn(containsAnnotation As Func(Of ImageAnnotation, Boolean),
+                                           containsLayer As Func(Of MaskedAdjustmentLayer, Boolean)) As HashSet(Of String)
+            Dim whole = New HashSet(Of String)(_annotationGroups.Where(
+                Function(g)
+                    Dim members = AnnotationsInGroupTree(g.Id)
+                    Dim layers = _maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing AndAlso IsGroupInside(l.GroupId, g.Id)).ToList()
+                    Return members.Count + layers.Count > 1 AndAlso members.All(containsAnnotation) AndAlso layers.All(containsLayer)
+                End Function).Select(Function(g) g.Id), StringComparer.Ordinal)
+            Return New HashSet(Of String)(whole.Where(
+                Function(id) Not AnnotationGroupChain(id).Any(Function(g) g.Id <> id AndAlso whole.Contains(g.Id))), StringComparer.Ordinal)
+        End Function
+
+        ''' <summary>Kopiert diese Gruppen samt ihren Untergruppen, noch ohne Mitglieder. Liefert zu jeder
+        ''' Vorlage die Kennung der Kopie.</summary>
+        Private Function CopyGroups(outermostIds As HashSet(Of String)) As Dictionary(Of String, String)
+            Dim sources = _annotationGroups.Where(Function(g) AnnotationGroupChain(g.Id).Any(Function(c) outermostIds.Contains(c.Id))).ToList()
+            Dim result = sources.ToDictionary(Function(g) g.Id, Function(g) Guid.NewGuid().ToString("N"), StringComparer.Ordinal)
+            For Each source In sources
+                Dim copy = source.Clone()
+                copy.Id = result(source.Id)
+                copy.MaskId = CloneMaskForCopy(copy.MaskId)
+                If outermostIds.Contains(source.Id) Then
+                    copy.Name = GeneratedLayerNames.CopyOf(source.Name)
+                Else
+                    copy.ParentGroupId = result(source.ParentGroupId)
+                End If
+                _annotationGroups.Add(copy)
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Der Teil von <see cref="DuplicateLayers"/> fuer die Objekte.</summary>
+        ''' <param name="copies">Nimmt zu jeder Vorlage die Kennung ihrer Kopie auf.</param>
+        ''' <returns>Die Flaeche der Kopien.</returns>
+        Private Function CopyAnnotationsAboveSources(isSource As Func(Of ImageAnnotation, Boolean), levelOf As Func(Of String, String),
+                                                     groupOfCopy As Func(Of String, String), copies As Dictionary(Of String, String)) As SKRectI
             Dim displaySize = GetAnnotationDisplayPixelSize()
             Dim offsetX = CSng(Math.Max(1.0, displaySize.Width * 0.02))
             Dim offsetY = CSng(Math.Max(1.0, displaySize.Height * 0.02))
+            Dim dirty = SKRectI.Empty
             Dim position = 0
             While position < _annotations.Count
-                If Not originals.Contains(_annotations(position)) Then
+                If Not isSource(_annotations(position)) Then
                     position += 1
                     Continue While
                 End If
+                Dim level = levelOf(_annotations(position).GroupId)
                 Dim block As New List(Of ImageAnnotation) From {_annotations(position)}
                 Dim insertAt = position + 1
                 While insertAt < _annotations.Count AndAlso
-                      String.Equals(If(_annotations(insertAt).GroupId, ""), If(block(0).GroupId, ""), StringComparison.Ordinal) AndAlso
-                      (originals.Contains(_annotations(insertAt)) OrElse _annotations(insertAt).ClipToLayerBelow)
-                    If originals.Contains(_annotations(insertAt)) Then block.Add(_annotations(insertAt))
+                      String.Equals(levelOf(_annotations(insertAt).GroupId), level, StringComparison.Ordinal) AndAlso
+                      (isSource(_annotations(insertAt)) OrElse _annotations(insertAt).ClipToLayerBelow)
+                    If isSource(_annotations(insertAt)) Then block.Add(_annotations(insertAt))
                     insertAt += 1
                 End While
                 For Each a In block
                     Dim copy = a.Clone()
                     copy.Id = Guid.NewGuid().ToString("N")
+                    copy.GroupId = groupOfCopy(a.GroupId)
                     GiveCopyItsOwnMask(copy)
                     copy.XPixels += offsetX
                     copy.YPixels += offsetY
@@ -4166,22 +4273,52 @@ Namespace ViewModels
                     ' Der Anker bleibt bis zur neuen Markierung an seinem Objekt.
                     If _selectedAnnotationIndex >= insertAt Then _selectedAnnotationIndex += 1
                     insertAt += 1
-                    copies.Add(copy)
+                    copies(a.Id) = copy.Id
+                    dirty = ImageProcessor.UnionRects(dirty, ComputeSceneDirtyRectFor(copy))
                 Next
                 position = insertAt
             End While
-            Dim copyIndices = IndicesOfAnnotations(copies)
-            SelectedAnnotationIndex = copyIndices(copyIndices.Count - 1)
-            AddExtraSelectedAnnotationsByIndex(copyIndices)
-            RebuildLayerRows()
-            RaiseMultiSelectionChanged()
-            RaiseResetButtonStateChanged()
-            Dim dirty = SKRectI.Empty
-            For Each c In copies
-                dirty = ImageProcessor.UnionRects(dirty, ComputeSceneDirtyRectFor(c))
+            Return dirty
+        End Function
+
+        ''' <summary>Der Teil von <see cref="DuplicateLayers"/> fuer die Korrekturebenen. Uebereinander liegen
+        ''' sie je Anker (StackAboveAnnotationId), die Bloecke bilden sich deshalb innerhalb desselben.</summary>
+        ''' <returns>Die Kennungen der Kopien in Stapelfolge.</returns>
+        Private Function CopyAdjustmentLayersAboveSources(isSource As Func(Of MaskedAdjustmentLayer, Boolean), levelOf As Func(Of String, String),
+                                                          groupOfCopy As Func(Of String, String), annotationCopies As Dictionary(Of String, String)) As List(Of String)
+            Dim created As New HashSet(Of String)(StringComparer.Ordinal)
+            For Each sequence In _maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing).GroupBy(Function(l) If(l.StackAboveAnnotationId, "")).
+                                                          Select(Function(g) g.ToList()).ToList()
+                Dim position = 0
+                While position < sequence.Count
+                    If Not isSource(sequence(position)) Then
+                        position += 1
+                        Continue While
+                    End If
+                    Dim level = levelOf(sequence(position).GroupId)
+                    Dim block As New List(Of MaskedAdjustmentLayer)()
+                    While position < sequence.Count AndAlso isSource(sequence(position)) AndAlso
+                          String.Equals(levelOf(sequence(position).GroupId), level, StringComparison.Ordinal)
+                        block.Add(sequence(position))
+                        position += 1
+                    End While
+                    Dim insertAt = _maskedAdjustmentLayers.IndexOf(block.Last()) + 1
+                    For Each source In block
+                        Dim copy = source.Clone()
+                        copy.Id = Guid.NewGuid().ToString("N")
+                        copy.GroupId = groupOfCopy(source.GroupId)
+                        copy.Name = GeneratedLayerNames.CopyOf(If(String.IsNullOrWhiteSpace(source.Name), GeneratedLayerNames.SelectionLayer, source.Name))
+                        Dim anchorId As String = Nothing
+                        If annotationCopies.TryGetValue(If(source.StackAboveAnnotationId, ""), anchorId) Then copy.StackAboveAnnotationId = anchorId
+                        GiveCopyItsOwnMask(copy)
+                        _maskedAdjustmentLayers.Insert(insertAt, copy)
+                        created.Add(copy.Id)
+                        insertAt += 1
+                    Next
+                End While
             Next
-            RefreshOverlayAfterAnnotationChange(dirty)
-        End Sub
+            Return _maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing AndAlso created.Contains(l.Id)).Select(Function(l) l.Id).ToList()
+        End Function
 
         ' ── Mehrfachauswahl von KORREKTUREBENEN (Auswahl-/Masken-Ebenen) ──────
         ' Dieselbe Mechanik wie bei den Objekten, aber eine eigene Liste: Objekt- und Korrekturebenen
@@ -16084,38 +16221,37 @@ Namespace ViewModels
         ' darunter. Eine markierte Ebene meint bei Strg+C/V aber die EBENE selbst, nicht den gerade
         ' sichtbaren Bildausschnitt. Kennungen statt Objektverweise ueberstehen Neuaufbau, Undo und
         ' den Austausch der Modelllisten.
-        Private _layerClipboardAnnotationId As String = ""
-        Private _layerClipboardAdjustmentLayerId As String = ""
+        Private _layerClipboardAnnotationIds As New List(Of String)()
+        Private _layerClipboardAdjustmentLayerIds As New List(Of String)()
+        Private _layerClipboardIsGroupRow As Boolean
 
-        ''' <summary>Merkt die ausgewählte Objekt- oder lokale Einstellungsebene für Strg+V.
-        ''' Die Quelle bleibt im Dokument; beim Einfügen entsteht über den bewährten Duplizierweg
-        ''' eine neue, unabhängige Ebene samt eigener Maske.</summary>
+        ''' <summary>Merkt alle markierten Objekte und Korrekturebenen für Strg+V. Die Quellen bleiben im
+        ''' Dokument; beim Einfügen entstehen über den Duplizierweg neue, unabhängige Ebenen samt eigenen
+        ''' Masken und Gruppen.</summary>
         Public Function CopySelectedLayerToClipboard() As Boolean
-            Dim adjustment = _maskedAdjustmentLayers.FirstOrDefault(
-                Function(layer) layer IsNot Nothing AndAlso layer.Id = _selectedMaskedAdjustmentLayerId)
-            If adjustment IsNot Nothing Then
-                _layerClipboardAnnotationId = ""
-                _layerClipboardAdjustmentLayerId = adjustment.Id
-                StatusText = LocalizationService.T("Ebene kopiert")
-                Return True
-            End If
-
-            Dim annotation = SelectedLayer
-            If annotation Is Nothing Then Return False
-            If String.Equals(annotation.Kind, "Frame", StringComparison.OrdinalIgnoreCase) Then Return False
-            _layerClipboardAnnotationId = annotation.Id
-            _layerClipboardAdjustmentLayerId = ""
-            StatusText = LocalizationService.T("Ebene kopiert")
+            Dim annotationIds = DuplicableAnnotationIds()
+            Dim layerIds = SelectedAdjustmentLayers.Select(Function(l) l.Id).ToList()
+            If annotationIds.Count + layerIds.Count = 0 Then Return False
+            _layerClipboardAnnotationIds = annotationIds
+            _layerClipboardAdjustmentLayerIds = layerIds
+            _layerClipboardIsGroupRow = IsGroupRowSelected
+            StatusText = If(annotationIds.Count + layerIds.Count = 1, LocalizationService.T("Ebene kopiert"), LocalizationService.T("Ebenen kopiert"))
             Return True
         End Function
 
-        ''' <summary>Fügt die bei Strg+C gemerkte Ebene ein. Die ursprüngliche Kennung bleibt die
+        ''' <summary>Fügt die bei Strg+C gemerkten Ebenen ein. Die ursprünglichen Kennungen bleiben die
         ''' Zwischenablagequelle, daher fügt wiederholtes Strg+V stets aus derselben Vorlage ein,
-        ''' nicht aus der zuletzt erzeugten Kopie.</summary>
+        ''' nicht aus der zuletzt erzeugten Kopie. Was es davon nicht mehr gibt, bleibt weg.</summary>
         Public Function PasteLayerClipboard() As Boolean
-            If Not String.IsNullOrWhiteSpace(_layerClipboardAnnotationId) Then
+            If _layerClipboardAnnotationIds.Count + _layerClipboardAdjustmentLayerIds.Count > 1 Then
+                If Not DuplicateLayers(_layerClipboardAnnotationIds, _layerClipboardAdjustmentLayerIds, _layerClipboardIsGroupRow) Then Return False
+                StatusText = LocalizationService.T("Ebenen eingefügt")
+                Return True
+            End If
+
+            If _layerClipboardAnnotationIds.Count = 1 Then
                 Dim source = _annotations.FirstOrDefault(Function(annotation) annotation IsNot Nothing AndAlso
-                                                               annotation.Id = _layerClipboardAnnotationId)
+                                                               annotation.Id = _layerClipboardAnnotationIds(0))
                 Dim index = _annotations.IndexOf(source)
                 If index < 0 OrElse String.Equals(source.Kind, "Frame", StringComparison.OrdinalIgnoreCase) Then Return False
                 SelectedAnnotationIndex = index
@@ -16124,9 +16260,9 @@ Namespace ViewModels
                 Return True
             End If
 
-            If Not String.IsNullOrWhiteSpace(_layerClipboardAdjustmentLayerId) Then
+            If _layerClipboardAdjustmentLayerIds.Count = 1 Then
                 Dim row = _layerRows.FirstOrDefault(Function(candidate) candidate?.AdjustmentLayer IsNot Nothing AndAlso
-                                                         candidate.AdjustmentLayer.Id = _layerClipboardAdjustmentLayerId)
+                                                         candidate.AdjustmentLayer.Id = _layerClipboardAdjustmentLayerIds(0))
                 If row Is Nothing Then Return False
                 SelectedLayerRow = row
                 If Not HasSelectedAdjustmentLayer Then Return False
@@ -16143,8 +16279,8 @@ Namespace ViewModels
         ''' Umgekehrt braucht es das nicht: eine frisch gemerkte Ebene gewinnt ohnehin, und die
         ''' Auswahldatei muss bleiben, weil sie noch in der System-Zwischenablage liegen kann.</summary>
         Private Sub ForgetLayerClipboard()
-            _layerClipboardAnnotationId = ""
-            _layerClipboardAdjustmentLayerId = ""
+            _layerClipboardAnnotationIds = New List(Of String)()
+            _layerClipboardAdjustmentLayerIds = New List(Of String)()
         End Sub
 
         ''' <summary>Rendert das gesamte aktuelle Dokument in seiner Quellauflösung als PNG für
@@ -34407,6 +34543,10 @@ Namespace ViewModels
         End Sub
 
         Private Sub DuplicateSelectedAnnotation()
+            If IsMultiLayerSelection OrElse IsGroupRowSelected Then
+                DuplicateSelectedAnnotations()
+                Return
+            End If
             If HasSelectedAdjustmentLayer Then
                 DuplicateSelectedAdjustmentLayer()
                 Return

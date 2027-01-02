@@ -311,7 +311,9 @@ Namespace Views
                 items.Add(MakeLayerMenuItem(LocalizationService.T("Ebene nach hinten"), "arrow-down", vm.MoveSelectedAnnotationDownCommand))
             End If
             If mehrere Then
-                items.Add(MakeLayerMenuItem(LocalizationService.T("Objekte duplizieren"), "copy", vm.DuplicateSelectedAnnotationsCommand))
+                items.Add(MakeLayerMenuItem(If(vm.SelectedAdjustmentLayers.Count = 0, LocalizationService.T("Objekte duplizieren"),
+                                               LocalizationService.T("Markierte Ebenen duplizieren")),
+                                            "copy", vm.DuplicateSelectedAnnotationsCommand))
             Else
                 Dim text = LocalizationService.T("Ebene duplizieren (STRG+D)")
                 Dim duplicateItem = MakeLayerMenuItem(
@@ -337,7 +339,8 @@ Namespace Views
             ' steht der endgültige Weg, denn ein Symbol, das zwei Dinge tut, tut keines davon
             ' verständlich.
             If vm.SelectedLayerHasOwnAdjustments Then
-                items.Add(MakeLayerMenuItem(LocalizationService.T("Anpassungen dieser Ebene verwerfen"),
+                items.Add(MakeLayerMenuItem(If(vm.HasMultiAnnotationSelection, LocalizationService.T("Anpassungen der markierten Objekte verwerfen"),
+                                               LocalizationService.T("Anpassungen dieser Ebene verwerfen")),
                                             "eraser", vm.ClearLayerAdjustmentsCommand))
             End If
             ' Transparente Punkte sperren: gilt für eine Ebene, in deren Bild gearbeitet wird, und

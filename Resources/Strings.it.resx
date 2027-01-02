@@ -16115,6 +16115,21 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>La dimensione della foto nell'anteprima. Su una foto più piccola la stessa filigrana appare più grande. Il modello non cambia.</value>
   </data>
+  <data name="Ebenen_dupliziert_7f1204a8" xml:space="preserve">
+    <value>Livelli duplicati</value>
+  </data>
+  <data name="Ebenen_kopiert_f3bb8092" xml:space="preserve">
+    <value>Livelli copiati</value>
+  </data>
+  <data name="Ebenen_eingef_gt_8bfd1e88" xml:space="preserve">
+    <value>Livelli incollati</value>
+  </data>
+  <data name="Anpassungen_der_markierten_Objekte_verwerfen_3b728b30" xml:space="preserve">
+    <value>Scartare le regolazioni degli oggetti selezionati</value>
+  </data>
+  <data name="Anpassungen_der_Objekte_verworfen_e5a196c0" xml:space="preserve">
+    <value>Regolazioni degli oggetti annullate</value>
+  </data>
   <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
     <value>Regolazioni incollate nell'oggetto selezionato, senza la geometria: vale solo per la foto intera.</value>
   </data>

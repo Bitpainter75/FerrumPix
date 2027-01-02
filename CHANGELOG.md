@@ -21,6 +21,9 @@
   are selected, they change these objects instead of the picture, as a preset does. Crop, geometry, frame, camera profile
   and lens correction are left out. Without a selected object, everything works as before.
 
+- **Duplicating and copying takes all selected layers.** CTRL+D, CTRL+C and CTRL+V now cover every selected object, mask
+  and selection layer, and whole groups with their opacity and mask. *Discard adjustments* applies to all selected objects.
+
 ### Fixes
 
 - **Zooming large pictures is smooth.** Pictures from about 24 megapixels on stuttered while you zoomed, because they were
