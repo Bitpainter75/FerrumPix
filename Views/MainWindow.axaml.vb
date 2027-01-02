@@ -1752,7 +1752,20 @@ Namespace Views
                 ' X VERWIRFT in der Galerie die Auswahl, ein zweites X nimmt es zurueck; SHIFT+X
                 ' verwirft in einer Serie alles ausser der gewaehlten Aufnahme. Nur blank oder mit
                 ' SHIFT: mit Strg ist X das Ausschneiden (Zweig weiter unten).
-                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso
+                ' Im BETRACHTER und im Vollbild gilt X wie die Sterne dem gezeigten Bild, im Vergleich
+                ' dem aktiven Feld, auf demselben Weg wie der Daumen der Leiste; SHIFT+X gibt es dort
+                ' nicht. Gefragt wird der Modus und nicht nur das Vollbild: HDR und Panorama belegen X
+                ' selbst.
+                Dim marksShownImage = vm.CurrentMode = AppMode.Viewer OrElse
+                                      (vm.IsFullscreen AndAlso vm.CurrentMode = AppMode.Gallery)
+                If e.Key = Key.X AndAlso marksShownImage AndAlso e.KeyModifiers = KeyModifiers.None AndAlso
+                   Not PlatformShortcutService.IsInputFieldSource(e.Source) Then
+                    RememberMarkKey(e.Key)
+                    vm.Viewer?.ToggleRejectedCommand.Execute(Nothing)
+                    e.Handled = True
+                    Return
+                End If
+                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso Not marksShownImage AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) AndAlso
                    (e.KeyModifiers = KeyModifiers.None OrElse e.KeyModifiers = KeyModifiers.Shift) Then
                     RememberMarkKey(e.Key)

@@ -14,6 +14,9 @@
   next to the result says so, because the panorama can turn out crooked. Untick the picture that differs, and the note
   goes away.
 
+- **Reject pictures with X in the viewer too.** X now marks the picture you are looking at as rejected, also in fullscreen,
+  and pressing it again takes the mark back. In the comparison it applies to the active picture.
+
 ### Fixes
 
 - **Zooming large pictures is smooth.** Pictures from about 24 megapixels on stuttered while you zoomed, because they were
