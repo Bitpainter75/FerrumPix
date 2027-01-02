@@ -33892,6 +33892,8 @@ Namespace ViewModels
             Public BaseHeight As Integer
             Public Recipe As ImageAdjustments
             Public Targets As List(Of ImageAnnotation)
+            ''' Deckkraft und Maske der Gruppen im Rezept mitzeichnen (Zusammenlegen ueber Gruppen hinweg).
+            Public WithGroups As Boolean
         End Class
 
         ''' <summary>Zeichnet die Ebenen auf durchsichtigen Grund in ihr Rechteck und schreibt ein PNG.
@@ -33936,6 +33938,18 @@ Namespace ViewModels
             Using canvas = New SKCanvas(merged)
                 ImageProcessor.NoteRasterTarget(canvas, merged)
                 canvas.Clear(SKColors.Transparent)
+                If job.WithGroups Then
+                    ' Der Gruppenweg verlangt Bgra8888 und ein Bild, aus dem er nur die Groesse liest.
+                    Using layer = New SKBitmap(rect.Width, rect.Height, SKColorType.Bgra8888, SKAlphaType.Premul),
+                          sizeSource = New SKBitmap(job.BaseWidth, job.BaseHeight, SKColorType.Alpha8, SKAlphaType.Premul),
+                          copyPaint = New SKPaint With {.BlendMode = SKBlendMode.Src}
+                        layer.Erase(SKColors.Transparent)
+                        ImageProcessor.DrawAnnotationSubsetWithGroups(layer, rect.Left, rect.Top, job.Recipe, sizeSource,
+                                                                      New HashSet(Of ImageAnnotation)(job.Targets))
+                        canvas.DrawBitmap(layer, 0, 0, copyPaint)
+                    End Using
+                    Return merged
+                End If
                 ' Versatz statt Clip: der Aufrufer-Ursprung ist die linke obere Ecke des
                 ' gemeinsamen Rechtecks, und die Objekte rechnen selbst in Bildkoordinaten.
                 ImageProcessor.DrawAnnotationsOnCanvas(canvas, job.Recipe, job.BaseWidth, job.BaseHeight,
@@ -33994,6 +34008,61 @@ Namespace ViewModels
             MergeSelectedAnnotations()
         End Sub
 
+        ''' <summary>Die Gruppen, in denen ALLE diese Objekte liegen, von aussen nach innen.</summary>
+        Private Function CommonGroupChain(targets As IEnumerable(Of ImageAnnotation)) As List(Of AnnotationGroup)
+            Dim common As List(Of AnnotationGroup) = Nothing
+            For Each a In targets
+                Dim chain = AnnotationGroupChain(a.GroupId)
+                If common Is Nothing Then
+                    common = chain
+                Else
+                    common = common.Where(Function(g) chain.Contains(g)).ToList()
+                End If
+            Next
+            Return If(common, New List(Of AnnotationGroup)())
+        End Function
+
+        ''' <summary>Laesst sich die Wirkung dieser Gruppen so in das zusammengelegte Bild rechnen, dass
+        ''' die Buehne danach gleich aussieht? Nur, wenn jede wirksame Gruppe ganz aufgeht, normal
+        ''' mischt und keine Korrektur enthaelt, und wenn zwischen den Objekten kein fremdes liegt, das
+        ''' sie beruehrt. Ausgeblendete Objekte stoeren nicht.</summary>
+        Private Function CanBakeGroups(groups As IEnumerable(Of AnnotationGroup), targets As List(Of ImageAnnotation),
+                                       rect As SKRectI, baseW As Integer, baseH As Integer) As Boolean
+            Dim effective = groups.Where(Function(g) g.IsRenderStep()).ToList()
+            If effective.Count = 0 Then Return False
+            For Each group In effective
+                If Not IsNormalBlendName(group.BlendMode) Then Return False
+                Dim tree = AnnotationsInGroupTree(group.Id)
+                If tree.Any(Function(a) Not targets.Contains(a) AndAlso IsAnnotationRenderVisibleLive(a)) Then Return False
+                If _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso
+                                                   (IsGroupInside(l.GroupId, group.Id) OrElse
+                                                    tree.Any(Function(a) String.Equals(a.Id, l.StackAboveAnnotationId, StringComparison.Ordinal)))) Then Return False
+            Next
+            Dim first = targets.Select(Function(a) _annotations.IndexOf(a)).Min()
+            Dim last = targets.Select(Function(a) _annotations.IndexOf(a)).Max()
+            For i = first + 1 To last - 1
+                Dim other = _annotations(i)
+                If other Is Nothing OrElse targets.Contains(other) OrElse Not IsAnnotationRenderVisibleLive(other) Then Continue For
+                If SKRectI.Intersect(rect, ComputeAnnotationUnionRect({other}, baseW, baseH)) <> SKRectI.Empty Then Return False
+            Next
+            Return True
+        End Function
+
+        ''' <summary>Schliesst vor dem Zusammenlegen und Reduzieren die offene Maske, wenn ihr Traeger dabei
+        ''' verschwindet: eines der Objekte oder eine Gruppe, die danach leer ist.</summary>
+        Private Sub CloseOpenMasksOfVanishing(targets As List(Of ImageAnnotation), remaining As IEnumerable(Of AnnotationGroup))
+            Dim kept = remaining.ToList()
+            Dim vanishing = targets.SelectMany(Function(a) AnnotationGroupChain(a.GroupId)).Distinct().
+                Where(Function(g) Not kept.Contains(g) AndAlso
+                                  AnnotationsInGroupTree(g.Id).All(Function(a) targets.Contains(a)) AndAlso
+                                  Not _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso IsGroupInside(l.GroupId, g.Id))).
+                Select(Function(g) g.Id).ToList()
+            For Each a In targets
+                CloseOpenLayerMask(a.MaskId)
+            Next
+            CloseOpenLayerMasksOfGroups(vanishing)
+        End Sub
+
         Public Sub MergeSelectedAnnotations()
             Dim targets = SelectedAnnotations.Where(Function(a) a IsNot Nothing).
                 OrderBy(Function(a) _annotations.IndexOf(a)).ToList()
@@ -34002,11 +34071,26 @@ Namespace ViewModels
             If job Is Nothing Then Return
             Dim rect = job.Rect
 
+            ' Das Ergebnis bleibt in der innersten Gruppe, die alle gemeinsam haben, und behaelt so deren
+            ' Deckkraft, Mischmethode und Maske. Die Wirkung der Gruppen darin geht in die Pixel.
+            Dim common = CommonGroupChain(targets)
+            Dim inner = targets.SelectMany(Function(a) AnnotationGroupChain(a.GroupId)).Distinct().
+                Where(Function(g) Not common.Contains(g)).ToList()
+            If CanBakeGroups(inner, targets, rect, job.BaseWidth, job.BaseHeight) Then
+                job.WithGroups = True
+                ' Die gemeinsamen Gruppen wirken danach weiter auf das Ergebnis, hier also nicht.
+                For Each g In job.Recipe.AnnotationGroups
+                    If Not common.Any(Function(c) String.Equals(c.Id, g.Id, StringComparison.Ordinal)) Then Continue For
+                    g.Opacity = 100
+                    g.BlendMode = "Normal"
+                    g.MaskId = ""
+                Next
+            End If
+
             ' Die oberste Stelle merken, BEVOR etwas entfernt wird: dort landet das Ergebnis, damit
             ' der Stapel darueber unveraendert bleibt.
             Dim topIndex = targets.Select(Function(a) _annotations.IndexOf(a)).Max()
-            Dim groupId = targets(0).GroupId
-            If targets.Any(Function(a) Not String.Equals(a.GroupId, groupId, StringComparison.Ordinal)) Then groupId = ""
+            Dim groupId = If(common.Count > 0, common(common.Count - 1).Id, "")
 
             Dim assetPath = CreateSelectionAssetTempPath("merged")
             ' Gleich getrimmt, wie beim Rastern: das gemeinsame Rechteck schliesst Kontur, Effekte und
@@ -34019,6 +34103,7 @@ Namespace ViewModels
                 Return
             End Try
 
+            CloseOpenMasksOfVanishing(targets, common)
             PushUndo()
             Dim dirty = SKRectI.Empty
             For Each a In targets
@@ -34149,6 +34234,10 @@ Namespace ViewModels
             ' Die Ebenen werden an ihrer Stelle ersetzt, die Indizes der Markierung bleiben also gueltig.
             Dim anchorIndex = _selectedAnnotationIndex
             Dim selectedIndices = SelectedAnnotationIndices()
+            ' Die Maske der Ebene geht in die Pixel; die ihrer Gruppe bleibt, auch offen.
+            For Each pair In results
+                CloseOpenLayerMask(pair.Source.MaskId)
+            Next
             PushUndo()
             Dim dirty = SKRectI.Empty
             For Each pair In results
@@ -34237,6 +34326,7 @@ Namespace ViewModels
             rect = SKRectI.Intersect(rect, New SKRectI(0, 0, baseW, baseH))
             If rect.Width <= 0 OrElse rect.Height <= 0 Then Return
 
+            CloseOpenMasksOfVanishing(targets, {})
             ' Snapshot enthält die Objekte noch: Undo stellt Ebenen UND Pixel wieder her.
             PushUndo()
             Dim undoEntry = _lastPushedUndoEntry

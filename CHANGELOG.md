@@ -167,3 +167,9 @@
 
 - **Undo steps match what you did.** Dragging the opacity of a group added a step for every move of the slider, and starting
   to rename a layer added one even if you kept the name.
+
+- **Merging layers keeps the look of their groups.** When you merged layers from nested groups, or a group with other layers,
+  the opacity and mask of the groups were lost.
+
+- **No selection is left behind after merging or rasterizing.** With the mask of a layer open, merging, rasterizing or
+  flattening it left a selection on the picture that limited the next adjustment.
