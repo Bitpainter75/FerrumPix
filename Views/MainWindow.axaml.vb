@@ -1871,6 +1871,8 @@ Namespace Views
                     Return
                 End If
 
+                If LeavesViewerTextField(vm, e) Then Return
+
                 If HandleFullscreenKeyOfOtherView(vm, e) Then Return
 
                 ' Ab hier die Tasten des Betrachters im Vollbild, nur wenn er auch zu sehen ist: ENTF und
@@ -1965,7 +1967,8 @@ Namespace Views
                     End If
                 End If
 
-                If vm.CurrentMode = AppMode.Viewer Then
+                ' In einem Textfeld (Stichwort, Name einer Person) gelten beide dem Text.
+                If vm.CurrentMode = AppMode.Viewer AndAlso Not PlatformShortcutService.IsTextFieldSource(e.Source) Then
                     Select Case e.Key
                         Case Key.Delete
                             vm.Viewer.DeleteCurrentCommand.Execute(Nothing)

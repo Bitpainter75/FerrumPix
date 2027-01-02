@@ -86,6 +86,21 @@ Namespace Views
                 End Sub)
         End Sub
 
+        ''' <summary>Setzt ein Namensfeld auf den geltenden Namen zurueck. Nach dem Verlassen gerufen und
+        ''' vor der aufgeschobenen Uebernahme, die danach nichts Geaendertes mehr findet.</summary>
+        Friend Shared Sub DiscardPersonName(source As Object)
+            Dim control = TryCast(source, Control)
+            While control IsNot Nothing
+                Dim box = TryCast(control, AutoCompleteBox)
+                Dim entry = TryCast(box?.DataContext, PersonFaceEntry)
+                If entry IsNot Nothing Then
+                    box.Text = If(entry.Name, "")
+                    Return
+                End If
+                control = TryCast(control.Parent, Control)
+            End While
+        End Sub
+
         ''' <summary>ENTER im Stichwortfeld fuegt hinzu wie der Knopf daneben; das Feld leert sich
         ''' (AddTag setzt den Text zurueck) und behaelt den Fokus fuer das naechste Stichwort. Steht
         ''' die Vorschlagsliste offen, verbraucht der Rahmen den ersten Druck fuer die Auswahl, und

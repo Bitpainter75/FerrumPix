@@ -1,6 +1,8 @@
 Imports System
+Imports Avalonia.Controls
 Imports Avalonia.Input
 Imports Avalonia.Interactivity
+Imports FerrumPix.Services
 Imports FerrumPix.ViewModels
 
 Namespace Views
@@ -41,6 +43,23 @@ Namespace Views
             _escapePressDialog = Nothing
             _escapePressUsed = False
         End Sub
+
+        ''' <summary>ESC in einem Textfeld des Betrachters verlaesst nur das Feld, wie in den Zahlenfeldern
+        ''' und im Suchfeld der Galerie; erst der naechste Druck gilt dem Betrachter. Eine offene
+        ''' Vorschlagsliste schliesst vorher. True heisst: hier ist Schluss.</summary>
+        Private Function LeavesViewerTextField(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
+            If e.Key <> Key.Escape OrElse vm.CurrentMode <> AppMode.Viewer OrElse vm.Viewer Is Nothing OrElse
+               Not PlatformShortcutService.IsTextFieldSource(e.Source) Then Return False
+            _escapePressUsed = True
+            If IsInOpenDropDown(e.Source) Then Return True
+            Dim view As Control = Nothing
+            If _modeViews.TryGetValue(vm.Viewer, view) Then
+                view.Focus()
+                InfoSidebarView.DiscardPersonName(e.Source)
+            End If
+            e.Handled = True
+            Return True
+        End Function
 
         ''' <summary>Die Wiederholung eines ESC, das einem anderen Dialog galt oder schon verbraucht ist.
         ''' True heisst: verbraucht.</summary>
