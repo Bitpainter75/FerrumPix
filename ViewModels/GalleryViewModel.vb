@@ -15650,9 +15650,10 @@ Namespace ViewModels
         ''' von denen ausserhalb des Editors nur die kleine Vorschau da ist: das Blatt bliebe an ihrer Stelle leer
         ''' (ImageProcessor gibt aus ihnen kein Bild), und die Statuszeile sagt es.</summary>
         Private Async Function PrintSelectedAsync() As Task
-            Dim items = If(SelectedItems Is Nothing OrElse SelectedItems.Count = 0,
-                           If(SelectedItem Is Nothing, Enumerable.Empty(Of ImageItem)(), {SelectedItem}),
-                           SelectedItems.AsEnumerable()).
+            ' In der Reihenfolge der Galerie, nicht in der der Klicks: so liegen die Bilder auf dem Blatt.
+            Dim items = InGalleryOrder(If(SelectedItems Is Nothing OrElse SelectedItems.Count = 0,
+                                          If(SelectedItem Is Nothing, Enumerable.Empty(Of ImageItem)(), {SelectedItem}),
+                                          SelectedItems.AsEnumerable())).
                 Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile).
                 ToList()
             Dim affinityLeftOut = items.RemoveAll(Function(i) AffinityPreviewService.IsSupportedAffinity(i.FilePath))
@@ -15734,7 +15735,7 @@ Namespace ViewModels
         End Sub
 
         Private Async Function OpenCollageDialogAsync() As Task
-            Dim items = If(SelectedItems, Enumerable.Empty(Of ImageItem)()).
+            Dim items = InGalleryOrder(If(SelectedItems, Enumerable.Empty(Of ImageItem)())).
                 Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile).
                 ToList()
 
@@ -15938,9 +15939,10 @@ Namespace ViewModels
         ''' Fuer ein Serverelement steht hier die Kopie, die beim Oeffnen des Dialogs in den
         ''' Temp-Ordner geholt wurde - gleich von welchem Server. Vorschau und Speichern laufen nach dem Oeffnen, das Laden ist
         ''' also schon passiert - sie duerfen es nur nicht erneut anstossen, sonst laedt jede
-        ''' Vorschau-Aktualisierung von vorn.</summary>
+        ''' Vorschau-Aktualisierung von vorn. In der Reihenfolge der Galerie; "Neu mischen" ordnet
+        ''' erst danach um (CollageOrderSeed).</summary>
         Private Function CollageSourcePaths() As List(Of String)
-            Return If(SelectedItems, Enumerable.Empty(Of ImageItem)()).
+            Return InGalleryOrder(If(SelectedItems, Enumerable.Empty(Of ImageItem)())).
                    Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsVideoFile).
                    Select(Function(i) If(i.IsRemoteAsset, If(i.RemoteLocalPath, ""), If(i.FilePath, ""))).
                    Where(Function(p) Not String.IsNullOrEmpty(p) AndAlso File.Exists(p) AndAlso IsCollageSourcePath(p)).

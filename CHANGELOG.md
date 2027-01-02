@@ -61,6 +61,9 @@
 - **A stacked RAW and JPEG stay together.** When a RAW and its JPEG are stacked, a keyword you set in the viewer now goes to
   both files.
 
+- **Prints and collages follow the gallery.** The pictures now appear in the order you see in the gallery, no matter in which
+  order you clicked them.
+
 - **Helper files from macOS no longer show up as broken pictures.** macOS puts small files starting with `._` next to your
   pictures on USB sticks, memory cards and network shares. FerrumPix now leaves them out everywhere, and entries already
   in the catalog disappear with the next catalog run. The files themselves stay where they are.
