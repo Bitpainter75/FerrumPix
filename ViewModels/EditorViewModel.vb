@@ -31210,10 +31210,9 @@ Namespace ViewModels
             _eraserFillColor = "#00FFFFFF"
             ' Wer mit "Flecken anzeigen" eine Serie durchgeht, behaelt Reparaturpinsel oder Stempel:
             ' mit dem Rueckfall auf Verwischen ginge die Ansicht bei jedem Bild aus. Der Quellpunkt des
-            ' Stempels gehoert dagegen zum vorigen Bild.
-            If _showDustView Then
-                ClearCloneSource()
-            Else
+            ' Stempels gehoert dagegen immer zum vorigen Bild.
+            ClearCloneSource()
+            If Not _showDustView Then
                 _isCloneMode = False
                 _isRepairMode = False
             End If

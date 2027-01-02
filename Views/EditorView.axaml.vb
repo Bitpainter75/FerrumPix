@@ -2048,10 +2048,11 @@ Namespace Views
             AddHandler mainVm.Settings.PropertyChanged, AddressOf OnSettingsPropertyChanged
         End Sub
 
-        ''' <summary>Der Editor ist wieder der sichtbare Modus. Nur der Fokus: die Anmeldung an die
+        ''' <summary>Der Editor ist wieder der sichtbare Modus. Nur der Fokus und stehengebliebene Pinselkreise: die Anmeldung an die
         ''' Einstellungen gilt weiter, seit die Ansicht behalten statt neu gebaut wird (siehe
         ''' IModeView), und alles am Bild haengt am ViewModel, das ohnehin durchlaeuft.</summary>
         Public Sub OnModeEntered() Implements IModeView.OnModeEntered
+            HideStaleBrushCursors(TryCast(DataContext, EditorViewModel))
             Dispatcher.UIThread.Post(Sub() Me.Focus(), DispatcherPriority.Background)
         End Sub
 
@@ -2233,6 +2234,12 @@ Namespace Views
                     UpdateCompactGroups()
                     ScrollAdjustmentsToTop()
                     HideColorRangeReadoutIfInactive()
+                    HideStaleBrushCursors(TryCast(sender, EditorViewModel))
+                Case NameOf(EditorViewModel.IsCloneMode),
+                     NameOf(EditorViewModel.HasCloneSource)
+                    ' Stempel verlassen oder Quelle geloescht: der Ring verschwindet sofort und nicht
+                    ' erst, wenn sich die Maus wieder ueber dem Bild bewegt.
+                    HideStaleBrushCursors(TryCast(sender, EditorViewModel))
                 Case NameOf(EditorViewModel.IsMaskColorRangeMode)
                     HideColorRangeReadoutIfInactive()
                 Case NameOf(EditorViewModel.IsSelectionOverlayHidden),
@@ -4941,7 +4948,12 @@ Namespace Views
             ' als begrenze er den Klick.
             If vm.IsMagicEraserMode Then showCursor = False
             cursor.IsVisible = showCursor
-            If Not showCursor Then Return
+            If Not showCursor Then
+                ' Der Quellring des Stempels geht mit dem Pinselkreis, sonst blieb er nach dem
+                ' Verlassen des Werkzeugs auf dem Bild stehen.
+                HideStaleBrushCursors(vm)
+                Return
+            End If
 
             Dim diameter = BrushDiameterOnScreen(imageRect, vm)
             cursor.Width = diameter
@@ -4950,6 +4962,20 @@ Namespace Views
             Canvas.SetTop(cursor, position.Y - diameter / 2.0)
 
             UpdateCloneSourceMarker(position, imageRect, vm)
+        End Sub
+
+        ''' <summary>Blendet Pinselkreis und Quellring aus, sobald das Werkzeug sie nicht mehr hat.
+        ''' Eingeblendet wird hier nichts: das macht erst die naechste Mausbewegung, denn nach einem
+        ''' Klick auf einen Knopf steht der Zeiger nicht ueber dem Bild.</summary>
+        Private Sub HideStaleBrushCursors(vm As EditorViewModel)
+            If vm Is Nothing OrElse Not vm.IsCloneMode OrElse Not vm.HasCloneSource Then
+                Dim marker = Me.FindControl(Of Ellipse)("CloneSourceMarker")
+                If marker IsNot Nothing Then marker.IsVisible = False
+            End If
+            If vm Is Nothing OrElse vm.IsMagicEraserMode OrElse BrushDiameterOnScreen(New Avalonia.Rect(), vm) <= 0 Then
+                Dim cursor = Me.FindControl(Of Ellipse)("BrushCursorPreview")
+                If cursor IsNot Nothing Then cursor.IsVisible = False
+            End If
         End Sub
 
         ' Masken-Pinsel: die gesammelten Display-Prozent-Punkte an die VM reichen (Live bzw. Commit).

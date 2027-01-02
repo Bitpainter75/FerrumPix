@@ -28,6 +28,9 @@
   has a source is stamped, and the rest of the picture stays as it is. The dashed source ring stays visible as long as it
   touches the picture. The stamp no longer makes half-transparent areas more solid than the source, and empty areas of the source change nothing.
 
+- **The dashed ring of the clone stamp disappears with the tool.** It stayed on the picture after you switched to another
+  tool, and even came back in the editor with the next picture. The source point now belongs to its picture only.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.
