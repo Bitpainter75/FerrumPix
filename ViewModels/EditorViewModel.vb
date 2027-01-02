@@ -16339,6 +16339,9 @@ Namespace ViewModels
                                                                annotation.Id = _layerClipboardAnnotationIds(0))
                 Dim index = _annotations.IndexOf(source)
                 If index < 0 OrElse String.Equals(source.Kind, "Frame", StringComparison.OrdinalIgnoreCase) Then Return False
+                ' Gemeint ist die kopierte Ebene allein. Ist sie schon der Anker, bliebe beim Setzen
+                ' mitmarkiert, was es gerade ist: eine Korrekturebene oder die ganze Gruppe.
+                If IsMultiLayerSelection OrElse IsGroupRowSelected Then SelectedAnnotationIndex = -1
                 SelectedAnnotationIndex = index
                 DuplicateSelectedAnnotation()
                 StatusText = LocalizationService.T("Ebene eingefügt")
@@ -16350,6 +16353,8 @@ Namespace ViewModels
                                                          candidate.AdjustmentLayer.Id = _layerClipboardAdjustmentLayerIds(0))
                 If row Is Nothing Then Return False
                 SelectedLayerRow = row
+                ' Fuehrt sie die Auswahl schon an, meldet die Zeile keinen Wechsel.
+                CollapseSelectionToSelectedRow()
                 If Not HasSelectedAdjustmentLayer Then Return False
                 DuplicateSelectedAdjustmentLayer()
                 StatusText = LocalizationService.T("Ebene eingefügt")
