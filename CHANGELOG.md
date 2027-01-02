@@ -65,6 +65,12 @@
 - **Holding DEL deletes only once.** If you have turned off the question before deleting, keeping the key pressed in the
   gallery or the viewer deleted one picture after the other. Now every press deletes once.
 
+- **ESC clears the search in the settings first.** It closed the settings right away. Now the first press clears the search
+  and the next one closes the settings.
+
+- **Number fields in the print dialog accept all keys.** BACKSPACE, DEL and the arrow keys did nothing there. They now work
+  in the fields and lists of the dialog, and TAB moves from one to the next.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.

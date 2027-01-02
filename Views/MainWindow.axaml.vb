@@ -1636,12 +1636,21 @@ Namespace Views
                 ' durchfallen - sonst blättert Links/Rechts im Betrachter weiter, während vorne der
                 ' Dialog steht.
                 If vm.IsPrintDialogOpen Then
+                    Dim inside = IsWithinOverlay(_printDialogOverlay, e.Source)
                     Select Case e.Key
                         Case Key.Escape
+                            If inside AndAlso IsInOpenDropDown(e.Source) Then Return
                             vm.ClosePrintDialog()
                         Case Key.Return, Key.Enter
                             If ReturnBelongsToButton(_printDialogOverlay, e.Source) Then Return
+                            ' In einer aufgeklappten Liste nimmt RETURN den Eintrag.
+                            If inside AndAlso IsInOpenDropDown(e.Source) Then Return
                             vm.ConfirmPrint()
+                        Case Key.Tab
+                            CycleFocusWithin(_printDialogOverlay, e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                        Case Else
+                            ' Zahlenfelder und Listen des Dialogs brauchen ihre Tasten.
+                            If inside Then Return
                     End Select
                     e.Handled = True
                     Return
@@ -2068,7 +2077,14 @@ Namespace Views
                         vm.Viewer.BackToGalleryCommand.Execute(Nothing)
                         e.Handled = True
                     ElseIf vm.CurrentMode = AppMode.Settings Then
-                        vm.Settings.CancelCommand.Execute(Nothing)
+                        Dim settingsView As Control = Nothing
+                        If _modeViews.TryGetValue(vm.Settings, settingsView) AndAlso
+                           TryCast(settingsView, SettingsView)?.ClearSearch() Then
+                            ' Erst der naechste Druck schliesst die Einstellungen.
+                            _escapePressUsed = True
+                        Else
+                            vm.Settings.CancelCommand.Execute(Nothing)
+                        End If
                         e.Handled = True
                     End If
                 End If

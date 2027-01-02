@@ -722,17 +722,18 @@ Namespace Views
             ShellOpenService.Open(url, "Settings.OpenExternalUrl")
         End Sub
 
+        ''' <summary>Leert die Suche. False, wenn nichts darin stand.</summary>
+        Friend Function ClearSearch() As Boolean
+            Dim box = Me.FindControl(Of TextBox)("SettingsSearchBox")
+            If box Is Nothing OrElse String.IsNullOrEmpty(box.Text) Then Return False
+            box.Text = ""
+            Return True
+        End Function
+
         Public Shadows Sub OnKeyDown(sender As Object, e As KeyEventArgs)
             If e.Key = Key.Escape Then
                 ' Erst die Suche leeren, erst der zweite ESC schliesst die Einstellungen.
-                Dim box = Me.FindControl(Of TextBox)("SettingsSearchBox")
-                If box IsNot Nothing AndAlso Not String.IsNullOrEmpty(box.Text) Then
-                    box.Text = ""
-                    e.Handled = True
-                    Return
-                End If
-                Dim vm = TryCast(DataContext, SettingsViewModel)
-                vm?.CancelCommand.Execute(Nothing)
+                If Not ClearSearch() Then TryCast(DataContext, SettingsViewModel)?.CancelCommand.Execute(Nothing)
                 e.Handled = True
                 Return
             End If
