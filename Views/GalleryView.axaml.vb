@@ -1094,6 +1094,11 @@ Namespace Views
             End If
 
             If e.PropertyName = NameOf(GalleryViewModel.ViewMode) Then
+                ' Das Raster zeigt Items und meldet sich nicht ueber DisplayItems. Steht der Ordner
+                ' schon da, ist sein Zuruecksetzen erledigt; nachgeholt wuerfe es den Bildlauf des
+                ' Rasters beim ersten Wechsel auf Karte oder Liste an den Anfang.
+                Dim shown = GetVm()
+                If shown IsNot Nothing AndAlso Not shown.IsLoading AndAlso shown.Items.Count > 0 Then _pendingFolderScrollReset = Nothing
                 ' Raster und Gruppenansicht haben seit ihrer Trennung je einen eigenen
                 ' ScrollViewer - der Stand muss jetzt bewusst mitgenommen werden.
                 RestoreTileScrollOffset()
@@ -1267,6 +1272,9 @@ Namespace Views
         ''' Augenblick auf null gezogen, in dem er gebraucht wird.</para></summary>
         Private Sub RememberTileScrollOffset(scrollViewer As ScrollViewer)
             If scrollViewer Is Nothing Then Return
+            ' Ueber Karte und Liste ist keine Kachelflaeche zu sehen, das Raster meldet sich trotzdem.
+            Dim vm = GetVm()
+            If vm Is Nothing OrElse Not vm.IsTileView Then Return
             If Not Object.ReferenceEquals(scrollViewer, TileScrollViewer()) Then Return
             _tileScrollOffsetY = scrollViewer.Offset.Y
         End Sub
@@ -4087,6 +4095,12 @@ Namespace Views
                     e.Handled = True
                     Return
                 End If
+                Select Case e.Key
+                    Case Key.Left, Key.Right, Key.Up, Key.Down, Key.Home, Key.End, Key.PageUp, Key.PageDown
+                        ' Auch was die Karte nicht braucht, liefe durch die verdeckte Galerie.
+                        e.Handled = True
+                        Return
+                End Select
             End If
 
             If PlatformShortcutService.HasPrimaryModifier(e.KeyModifiers) Then

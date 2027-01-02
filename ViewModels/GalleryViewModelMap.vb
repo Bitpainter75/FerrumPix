@@ -276,6 +276,7 @@ Namespace ViewModels
             End If
             MapSelection.ReplaceAll(keep)
             Me.RaisePropertyChanged(NameOf(MapStripIndex))
+            DeselectOutsideMapStrip()
         End Sub
 
         Private Sub ScheduleMapRefresh()
@@ -382,6 +383,7 @@ Namespace ViewModels
             MapSelection.ReplaceAll(items)
             Me.RaisePropertyChanged(NameOf(HasMapSelection))
             Me.RaisePropertyChanged(NameOf(MapStripIndex))
+            DeselectOutsideMapStrip()
             ' Die Vorschaubilder fragt der Streifen selbst fuer sein Sichtfenster an, ueber
             ' denselben Weg wie der Filmstreifen (FilmstripInteractionController).
         End Sub
@@ -391,7 +393,26 @@ Namespace ViewModels
             MapSelection.ReplaceAll(Array.Empty(Of ImageItem)())
             Me.RaisePropertyChanged(NameOf(HasMapSelection))
             Me.RaisePropertyChanged(NameOf(MapStripIndex))
+            DeselectOutsideMapStrip()
         End Sub
+
+        ''' <summary>In der Kartenansicht ist von der Auswahl nur zu sehen, was im Streifen steht. Alles
+        ''' andere wird abgewaehlt, sonst loeschten, bewerteten oder verwuerfen die Tasten Bilder, die
+        ''' niemand sieht. Ausserhalb der Karte geschieht nichts.</summary>
+        Private Sub DeselectOutsideMapStrip()
+            If Not IsMapView OrElse (SelectedItems.Count = 0 AndAlso _selectedItem Is Nothing) Then Return
+            Dim shown = ShownInMapStrip(SelectedItems).ToList()
+            If shown.Count = SelectedItems.Count AndAlso MapSelection.Contains(_selectedItem) Then Return
+            ReplaceSelection(shown)
+        End Sub
+
+        ''' <summary>Was von diesen Bildern gewaehlt werden darf: auf der Karte nur die im Streifen,
+        ''' sonst alle.</summary>
+        Private Function ShownInMapStrip(candidates As IEnumerable(Of ImageItem)) As IEnumerable(Of ImageItem)
+            If Not IsMapView Then Return candidates
+            Dim strip As New HashSet(Of ImageItem)(MapSelection)
+            Return candidates.Where(AddressOf strip.Contains)
+        End Function
 
         ''' <summary>Öffnet das Bild im Betrachter; geblättert wird durch die Bilder des
         ''' angeklickten Häufchens. Der Doppelklick im Streifen kommt hier an.</summary>

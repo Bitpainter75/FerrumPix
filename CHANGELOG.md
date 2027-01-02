@@ -75,6 +75,10 @@
   folder, or even the one opened before. Now they only apply to a folder right after you click it in the folder tree or
   go to it with the arrow keys there. Folders selected in the gallery can be deleted and renamed as before.
 
+- **The map only works with pictures you can see.** Pictures selected in the gallery stayed selected on the map, so DEL, X
+  and the rating keys changed them out of sight. Now switching to the map or closing its filmstrip clears the selection,
+  and only pictures in the filmstrip can be selected there. Coming back, the grid is scrolled to where you left it.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.

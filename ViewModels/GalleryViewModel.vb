@@ -2144,6 +2144,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(TileBadgesOnHover))
                 InvalidateWallLayout()
                 If isMap Then
+                    DeselectOutsideMapStrip()
                     RefreshMapPoints()
                 Else
                     ' Die Gruppenansicht, in die die Aehnlichkeit umschaltet, ist keine Wahl des
@@ -2993,7 +2994,7 @@ Namespace ViewModels
             SelectedItems.Clear()
             ' Die Kopfzeile einer Gruppe kann nicht ausgewaehlt werden - sie hat keine Datei, und jede
             ' Stapelaktion liefe auf ihr ins Leere. Die Sperre steht hier, wo alle Wege durchkommen.
-            For Each item In selected.Where(Function(i) i IsNot Nothing AndAlso Not i.IsGroupHeader)
+            For Each item In ShownInMapStrip(selected).Where(Function(i) i IsNot Nothing AndAlso Not i.IsGroupHeader)
                 item.IsSelected = True
                 item.IsNavigationSelected = False
                 SelectedItems.Add(item)
@@ -4349,8 +4350,7 @@ Namespace ViewModels
             ' Ein HashSet statt SelectedItems.Contains: bei einem langen Bereich und großer Auswahl
             ' wäre das sonst quadratisch.
             Dim already As New HashSet(Of ImageItem)(SelectedItems)
-            For index = startIndex To endIndex
-                Dim item = Items(index)
+            For Each item In ShownInMapStrip(Items.Skip(startIndex).Take(endIndex - startIndex + 1))
                 If item Is Nothing OrElse Not item.IsSelectableEntry OrElse Not already.Add(item) Then Continue For
                 item.IsSelected = True
                 item.IsNavigationSelected = False
@@ -15408,13 +15408,13 @@ Namespace ViewModels
 
             Dim start = Math.Min(anchor, Items.Count - 1)
             For i = start To Items.Count - 1
-                If Items(i) IsNot Nothing AndAlso Items(i).IsSelectableEntry Then
+                If Items(i) IsNot Nothing AndAlso Items(i).IsSelectableEntry AndAlso (Not IsMapView OrElse MapSelection.Contains(Items(i))) Then
                     SelectOnly(Items(i))
                     Return
                 End If
             Next
             For i = start - 1 To 0 Step -1
-                If Items(i) IsNot Nothing AndAlso Items(i).IsSelectableEntry Then
+                If Items(i) IsNot Nothing AndAlso Items(i).IsSelectableEntry AndAlso (Not IsMapView OrElse MapSelection.Contains(Items(i))) Then
                     SelectOnly(Items(i))
                     Return
                 End If
