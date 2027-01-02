@@ -144,3 +144,7 @@
 - **Saving no longer evens out selected objects.** With several objects selected, saving, printing or changing any
   property such as the fill color gave all of them the opacity, blend mode, outline blending and visibility of the last
   one. Now only the property you change goes to all of them.
+
+- **Selected correction layers keep their own values.** Selecting two mask or selection layers in an adjustment tool gave
+  the second all values of the first, without touching a slider. Now a slider changes only its own value on all of them,
+  and reset works on each.

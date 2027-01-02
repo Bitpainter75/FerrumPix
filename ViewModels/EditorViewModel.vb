@@ -28308,10 +28308,7 @@ Namespace ViewModels
                 ' Auf JEDE ausgewaehlte Ebene, nicht nur die fuehrende: das hier ist der Weg, aus dem
                 ' die VORSCHAU entsteht. Schreibt er nur eine, sieht der Nutzer die Anpassung einer
                 ' Gruppe nur auf einer Maske - unabhaengig davon, was der Abschluss spaeter tut.
-                For Each zielId In AdjustmentTargetIds()
-                    Dim layer = adj.MaskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = zielId)
-                    If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(localValues.Clone(), layer.Adjustments)
-                Next
+                WriteLayerAdjustValues(adj.MaskedAdjustmentLayers, localValues)
                 adj.CopyPixelAdjustmentsFrom(_selectionImagePixelAdjustments)
                 SettleImageTableOrder(adj)
             End If
@@ -34733,6 +34730,7 @@ Namespace ViewModels
                     WriteObjectAdjustValuesToModel(markChanged)
                     If markChanged Then RebuildLayerRows()
                 End If
+                If IsSelectionAdjustModeActive() Then _layerAdjustWholeSet = True
             Finally
                 _objectAdjustWholeSet = before
             End Try
@@ -34786,6 +34784,10 @@ Namespace ViewModels
         ''' wird zurueckgesetzt und zurueckgeschrieben, der Anker zuletzt. So verliert jedes nur, was der
         ''' Zuruecksetzer meint. Den Schritt im Verlauf legt der Aufrufer vorher an.</summary>
         Private Sub ResetOnAllTargets(reset As Action)
+            If IsSelectionAdjustModeActive() AndAlso AdjustmentTargetIds().Count > 1 Then
+                ResetOnAllLayers(reset)
+                Return
+            End If
             Dim targets = If(IsObjectAdjustModeActive(), ObjectAdjustTargetIndices(), New List(Of Integer)()).
                 Where(Function(i) i >= 0 AndAlso i < _annotations.Count).ToList()
             If targets.Count < 2 Then
@@ -34816,6 +34818,41 @@ Namespace ViewModels
                 RememberObjectAdjustStart()
             Finally
                 _objectAdjustSwapInProgress = False
+                _suppressUndoCapture = suppressedBefore
+            End Try
+            _hasChanges = True
+            RebuildLayerRows()
+            RaiseResetButtonStateChanged()
+            SchedulePreviewUpdate()
+        End Sub
+
+        ''' <summary>Dasselbe fuer mehrere markierte Korrekturebenen. Die fuehrende kommt zuletzt in die Regler
+        ''' und bleibt dort.</summary>
+        Private Sub ResetOnAllLayers(reset As Action)
+            Dim targets = AdjustmentTargetIds()
+            Dim leading = _selectionAdjustLayerId
+            Dim suppressedBefore = _suppressUndoCapture
+            _suppressUndoCapture = True
+            Try
+                RoundSlider.RestoreAllCompared()
+                RestoreAllCurveCompares()
+                RestoreAllAdjustmentGroupCompares()
+                WriteLayerAdjustValues(_maskedAdjustmentLayers, BuildAdjustmentsFromFields().ExtractPixelAdjustments())
+                _layerAdjustWholeSet = False
+                _selectionAdjustSwapInProgress = True
+                For Each id In targets.Where(Function(t) t <> leading).Append(leading)
+                    ' ApplyAdjustments ersetzt die Ebenen durch Kopien: jedes Mal neu suchen.
+                    Dim find = Function() _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = id)
+                    Dim own = find()?.Adjustments
+                    Dim loaded = BuildAdjustmentsFromFields()
+                    loaded.CopyPixelAdjustmentsFrom(If(own, New ImageAdjustments()))
+                    ApplyAdjustments(loaded, scheduleRender:=False)
+                    reset()
+                    Dim layer = find()
+                    If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(BuildAdjustmentsFromFields().ExtractPixelAdjustments(), own)
+                Next
+            Finally
+                _selectionAdjustSwapInProgress = False
                 _suppressUndoCapture = suppressedBefore
             End Try
             _hasChanges = True
@@ -34907,6 +34944,45 @@ Namespace ViewModels
                    _selectionImagePixelAdjustments IsNot Nothing
         End Function
 
+        ''' <summary>Hat seit dem Betreten der Korrekturebene eine Aktion den ganzen Satz gesetzt (Preset,
+        ''' Filter, LUT, Automatik)? Dann bekommen ihn bis zum Abschluss alle markierten Ebenen.</summary>
+        Private _layerAdjustWholeSet As Boolean
+
+        ''' <summary>Schreibt die Reglerwerte in die markierten Korrekturebenen von <paramref name="layers"/>,
+        ''' dem Dokument oder einer Momentaufnahme davon. Die fuehrende traegt genau, was die Regler zeigen.
+        ''' JEDE WEITERE bekommt nur, was bewegt wurde, und ohne Bewegung nichts. Der Stand vom Betreten ist
+        ''' der, den die fuehrende im Dokument traegt: dorthin gehen die Werte erst beim Abschluss.</summary>
+        Private Sub WriteLayerAdjustValues(layers As List(Of MaskedAdjustmentLayer), localValues As ImageAdjustments)
+            Dim start = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = _selectionAdjustLayerId)?.Adjustments
+            Dim moved = If(_objectAdjustWholeSet OrElse _layerAdjustWholeSet, Nothing,
+                           MovedAdjustments.UnitsBetween(If(start, New ImageAdjustments()), localValues))
+            Dim recipe As ImageAdjustments = Nothing
+            For Each targetId In AdjustmentTargetIds()
+                Dim layer = layers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = targetId)
+                If layer Is Nothing Then Continue For
+                ' Jede Ebene bekommt eine EIGENE Kopie: ein gemeinsames Objekt haette spaeter jede
+                ' Aenderung an einer Ebene auf allen mitgezogen.
+                If moved Is Nothing OrElse targetId = _selectionAdjustLayerId Then
+                    layer.Adjustments = WithForeignFieldsOf(localValues.Clone(), layer.Adjustments)
+                    Continue For
+                End If
+                If moved.Count = 0 Then Continue For
+                Dim values = If(layer.Adjustments?.Clone(), New ImageAdjustments())
+                For Each unit In moved
+                    MovedAdjustments.Apply(values, unit, If(start, New ImageAdjustments()), localValues)
+                Next
+                ' Eine Ebene rechnet mit den Fassungen des Bildes. Was dort noch nirgends wirkte, beginnt
+                ' mit der, die auch die fuehrende aus den Reglern bekommt.
+                If recipe Is Nothing Then
+                    recipe = _selectionImagePixelAdjustments.ExtractPixelAdjustments()
+                    recipe.MaskedAdjustmentLayers.AddRange(_maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing).Select(Function(l) l.Clone()))
+                    recipe.MaskedAdjustmentLayers.Add(New MaskedAdjustmentLayer With {.Adjustments = localValues})
+                End If
+                values.AdoptImageRecipeVersions(recipe)
+                layer.Adjustments = values
+            Next
+        End Sub
+
         ''' <summary>Schließt die lokale Korrektur ab, lässt Maske und Einstellungsebene aber im
         ''' Dokument bestehen. Nur die sichtbare aktive Auswahl darf anschließend verschwinden.</summary>
         Private Sub CommitSelectionAdjustModeToModel()
@@ -34927,10 +35003,8 @@ Namespace ViewModels
                 ' andere Zeile committet VOR dem Umsetzen der Auswahl).
                 ' Jede Ebene bekommt eine EIGENE Kopie: ein gemeinsames Objekt haette spaeter jede
                 ' Aenderung an einer Ebene auf allen mitgezogen.
-                For Each zielId In AdjustmentTargetIds()
-                    Dim layer = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = zielId)
-                    If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(localValues.Clone(), layer.Adjustments)
-                Next
+                WriteLayerAdjustValues(_maskedAdjustmentLayers, localValues)
+                _layerAdjustWholeSet = False
 
                 Dim restored = BuildAdjustmentsFromFields()
                 restored.CopyPixelAdjustmentsFrom(_selectionImagePixelAdjustments)
@@ -35008,6 +35082,7 @@ Namespace ViewModels
             End If
 
             _selectionAdjustSwapInProgress = True
+            _layerAdjustWholeSet = False
             Try
                 Dim snapshot = BuildAdjustmentsFromFields()
                 If selectedExisting IsNot Nothing Then
