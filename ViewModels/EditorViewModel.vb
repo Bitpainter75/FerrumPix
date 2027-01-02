@@ -33647,7 +33647,11 @@ Namespace ViewModels
                     End If
                 Next
             End If
-            If unchanged Then Return
+            If unchanged Then
+                ' Nichts verschoben: das Objekt bleibt markiert, also bedienen die Regler es weiter.
+                RefreshObjectAdjustMode()
+                Return
+            End If
 
             PushUndo(LocalizationService.T("Ebene verschoben"))
             _annotations.Clear()
