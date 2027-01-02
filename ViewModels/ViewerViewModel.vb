@@ -3230,6 +3230,19 @@ Namespace ViewModels
             Return gallery.PathWithHiddenPartners(path)
         End Function
 
+        ''' <summary>Die Galeriekachel zu einem Bild des Betrachters, wenn es dort fuer ein zugeklapptes
+        ''' RAW+JPEG-Paar steht, sonst Nothing. Fuer alles, was die Aufnahme meint und nicht nur die
+        ''' gezeigte Datei: Loeschen, Umbenennen, Ort und Metadaten. Fuehrt der Streifen die andere Datei
+        ''' als eigenen Eintrag, gilt die Aktion nur der gezeigten.</summary>
+        Private Function CollapsedPairTile(path As String) As ImageItem
+            If _isImmichSession OrElse VariantKey.IsVariant(path) Then Return Nothing
+            Dim tile = _mainVm?.Gallery?.CollapsedPairTile(path)
+            If tile Is Nothing Then Return Nothing
+            Dim hidden = GalleryViewModel.HiddenPairImages(tile)
+            If _folderPaths.Any(Function(p) hidden.Any(Function(h) PathIdentity.AreSame(h.FilePath, VariantKey.FileOf(p)))) Then Return Nothing
+            Return tile
+        End Function
+
         Private Sub RaisePickState()
             Me.RaisePropertyChanged(NameOf(IsCurrentPicked))
             Me.RaisePropertyChanged(NameOf(IsCurrentRejected))
@@ -7005,7 +7018,8 @@ Namespace ViewModels
                                                    Next
                                                    LoadFilmstrip()
                                                    OpenImage(newPath, _folderPaths)
-                                               End Sub)
+                                               End Sub,
+                                      pairPartner:=GalleryViewModel.HiddenPairImages(CollapsedPairTile(oldPath)).FirstOrDefault()?.FilePath)
         End Function
 
         Public Sub ReleaseCurrentImageIfAny(paths As IEnumerable(Of String))

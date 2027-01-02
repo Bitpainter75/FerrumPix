@@ -13831,6 +13831,23 @@ Namespace ViewModels
             Return result
         End Function
 
+        ''' <summary>Die Bilddateien hinter einer Kachel, also beim zugeklappten RAW+JPEG-Paar das JPEG.
+        ''' Ohne den Film eines Live Photos: fuer ihn gelten eigene Regeln (LivePhotoService).</summary>
+        Friend Shared Function HiddenPairImages(tile As ImageItem) As List(Of ImageItem)
+            If tile Is Nothing OrElse tile.IsVariant Then Return New List(Of ImageItem)()
+            Return tile.HiddenPartners.Where(Function(i) i IsNot Nothing AndAlso Not i.IsVideoFile AndAlso
+                                                         Not String.IsNullOrEmpty(i.FilePath)).ToList()
+        End Function
+
+        ''' <summary>Die Kachel zu einem Pfad, wenn hinter ihr gerade eine andere Datei derselben
+        ''' Aufnahme verborgen ist, sonst Nothing. Anders als <see cref="PathWithHiddenPartners"/> nur
+        ''' beim ZUGEKLAPPTEN Stapel: aufgeklappt gilt eine Aktion der gewaehlten Datei.</summary>
+        Friend Function CollapsedPairTile(path As String) As ImageItem
+            If String.IsNullOrEmpty(path) OrElse Not _stacksEnabled Then Return Nothing
+            Return Items.FirstOrDefault(Function(i) i IsNot Nothing AndAlso Not i.IsVariant AndAlso i.HiddenPartners.Count > 0 AndAlso
+                                                    PathIdentity.AreSame(i.FilePath, path) AndAlso HiddenPairImages(i).Count > 0)
+        End Function
+
         Private Function SortItems(items As IEnumerable(Of ImageItem)) As IEnumerable(Of ImageItem)
             Dim names = FileNameOrder.Current
             Dim parent = items.Where(Function(i) i.IsParentFolderEntry).ToList()
@@ -15408,6 +15425,9 @@ Namespace ViewModels
         Public Sub RenamePath(target As String)
             ' Ist es dort gesperrt, sagt der Aufruf, warum.
             If String.IsNullOrEmpty(target) Then Return
+            ' Ein zugeklapptes RAW+JPEG-Paar bleibt zusammen: die verborgene Datei bekommt den neuen
+            ' Namen mit.
+            Dim partner = HiddenPairImages(CollapsedPairTile(target)).FirstOrDefault()?.FilePath
             _mainVm.RequestRenamePath(target, Sub(newPath)
                                                   Dim folderRenamed = Directory.Exists(newPath)
                                                   If folderRenamed AndAlso String.Equals(NormalizePath(target), NormalizePath(_currentFolder), PathIdentity.Comparison) Then
@@ -15428,8 +15448,40 @@ Namespace ViewModels
                                                       RequestSelectionAfterSync({newPath})
                                                       SyncFolderItems()
                                                   End If
-                                              End Sub)
+                                              End Sub, pairPartner:=partner)
         End Sub
+
+        ''' <summary>Benennt zusammengehoerige Dateien um, alle oder keine (BatchRenameTransaction), und
+        ''' gleicht den Ordner danach ab. Fuer das einzelne Umbenennen eines RAW+JPEG-Paares aus Galerie
+        ''' und Betrachter. Wirft mit dem Text fuer den Nutzer; dann ist nichts umbenannt.</summary>
+        Friend Async Function RenameTogetherAsync(renames As List(Of (Source As String, Target As String))) As Task
+            Try
+                ' Erst pruefen, dann freigeben: bei einem vergebenen Namen bliebe der Betrachter sonst leer.
+                Await Task.Run(Sub() BatchRenameTransaction.Check(renames))
+                Await RunRenamesAsync(renames)
+                MoveStackFocusPaths(renames.Select(Function(r) New BatchRenameMapping With {.SourcePath = r.Source, .TargetPath = r.Target}).ToList())
+            Finally
+                SyncFolderItems()
+            End Try
+        End Function
+
+        ''' <summary>Der gemeinsame Kern: Betrachter und Editor geben ihre Bilder frei, der Abgleich des
+        ''' Ordners ruht, und alles laeuft im Hintergrund unter der Anzeige "Wird umbenannt…".</summary>
+        Private Async Function RunRenamesAsync(renames As List(Of (Source As String, Target As String))) As Task
+            Dim sources = renames.Select(Function(r) r.Source).ToList()
+            _mainVm.Viewer.ReleaseCurrentImageIfAny(sources)
+            _mainVm.Editor.ReleaseCurrentImageIfAny(sources)
+            _batchRenameRunning = True
+            ' Ein Abgleich, der eben noch liest, saehe ebenfalls Zwischenstaende: verwerfen.
+            Interlocked.Increment(_folderSyncGeneration)
+            _mainVm.BeginBusyOverlay(LocalizationService.T("Wird umbenannt…"))
+            Try
+                Await Task.Run(Sub() BatchRenameTransaction.Run(renames))
+            Finally
+                _mainVm.EndPassingBusyOverlay()
+                _batchRenameRunning = False
+            End Try
+        End Function
 
         ''' <summary>Die Live Photos unter den Pfaden eines Umbenennens: je Paar die Datei, die den
         ''' Namen bekommt (das Bild, wenn es dabei ist, sonst der Film), und die andere Haelfte, die
@@ -15450,6 +15502,21 @@ Namespace ViewModels
             Return result
         End Function
 
+        ''' <summary>Die zugeklappten RAW+JPEG-Paare unter den Pfaden eines Umbenennens: je sichtbarer
+        ''' Datei die verborgene, die ihr auf denselben Stamm folgt. Ist sie selbst gewaehlt, folgt sie
+        ''' nicht.</summary>
+        Private Function PairRenameFollowers(paths As IEnumerable(Of String)) As Dictionary(Of String, String)
+            Dim result As New Dictionary(Of String, String)(PathIdentity.Comparer)
+            If Not _stacksEnabled Then Return result
+            Dim wanted As New HashSet(Of String)(paths, PathIdentity.Comparer)
+            For Each item In Items
+                If item Is Nothing OrElse item.HiddenPartners.Count = 0 OrElse Not wanted.Contains(If(item.FilePath, "")) Then Continue For
+                Dim partner = HiddenPairImages(item).FirstOrDefault()?.FilePath
+                If partner IsNot Nothing AndAlso Not wanted.Contains(partner) Then result(item.FilePath) = partner
+            Next
+            Return result
+        End Function
+
         ''' <summary>Laeuft ein Stapel-Umbenennen? Dann ruht der Abgleich des Ordners: er saehe
         ''' Zwischenstaende, bei einem Tausch das eine Bild unter dem Namen des anderen. Am Ende laeuft
         ''' er in jedem Fall. Nur auf dem Anzeigefaden.</summary>
@@ -15457,11 +15524,19 @@ Namespace ViewModels
 
         Private Async Sub BatchRenameSelected()
             Dim selected = GetSelectedPaths(galleryOrder:=True)
-            Dim paths = selected.Where(Function(p) FileOperationPolicy.CanRename(p)).ToList()
-            If paths.Count < selected.Count Then Await _mainVm.ReportRenameDenialAsync(selected)
+            ' Zugeklapptes RAW+JPEG-Paar: das verborgene JPEG steht ebenfalls nicht im Dialog und
+            ' zaehlt nicht eigens; es folgt auf denselben Stamm.
+            Dim pairFollowers = PairRenameFollowers(selected)
+            Dim paths = selected.Where(Function(p)
+                                           Dim partner As String = Nothing
+                                           Return FileOperationPolicy.CanRename(p) AndAlso
+                                                  (Not pairFollowers.TryGetValue(p, partner) OrElse FileOperationPolicy.CanRename(partner))
+                                       End Function).ToList()
+            If paths.Count < selected.Count Then Await _mainVm.ReportRenameDenialAsync(selected.Concat(pairFollowers.Values).ToList())
             ' Live Photo: die andere Haelfte steht nicht im Dialog, sie folgt ihrer Datei auf
             ' denselben Stamm (LiveRenameFollowers).
-            Dim followers = LiveRenameFollowers(paths)
+            Dim followers = LiveRenameFollowers(paths.Concat(paths.Where(Function(p) pairFollowers.ContainsKey(p)).
+                                                                   Select(Function(p) pairFollowers(p))))
             If followers.Count > 0 Then
                 Dim following As New HashSet(Of String)(followers.Values, PathIdentity.Comparer)
                 paths = paths.Where(Function(p) Not following.Contains(p)).ToList()
@@ -15477,6 +15552,15 @@ Namespace ViewModels
             Dim result = Await _mainVm.ShowBatchRenameAsync(paths)
             If result Is Nothing OrElse result.Mappings Is Nothing OrElse result.Mappings.Count = 0 Then Return
             For Each mapping In result.Mappings.ToList()
+                Dim partner As String = Nothing
+                If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) OrElse
+                   Not pairFollowers.TryGetValue(mapping.SourcePath, partner) Then Continue For
+                result.Mappings.Add(New BatchRenameMapping With {
+                    .SourcePath = partner,
+                    .TargetPath = ImageStackService.PairTargetFor(partner, mapping.TargetPath)})
+            Next
+            ' Danach die Filme: einer kann auch am verborgenen JPEG haengen.
+            For Each mapping In result.Mappings.ToList()
                 Dim follower As String = Nothing
                 If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) OrElse
                    Not followers.TryGetValue(mapping.SourcePath, follower) Then Continue For
@@ -15488,22 +15572,8 @@ Namespace ViewModels
             Await CatalogInputQueue.WhenIdleAsync()
             Dim errorMessage As String = Nothing
             Try
-                Dim sources = result.Mappings.Select(Function(m) m.SourcePath).ToList()
-                _mainVm.Viewer.ReleaseCurrentImageIfAny(sources)
-                _mainVm.Editor.ReleaseCurrentImageIfAny(sources)
-
                 ' Alles oder nichts, samt Begleitdateien und Katalog (BatchRenameTransaction).
-                Dim renames = result.Mappings.Select(Function(m) (m.SourcePath, m.TargetPath)).ToList()
-                _batchRenameRunning = True
-                ' Ein Abgleich, der eben noch liest, saehe ebenfalls Zwischenstaende: verwerfen.
-                Interlocked.Increment(_folderSyncGeneration)
-                _mainVm.BeginBusyOverlay(LocalizationService.T("Wird umbenannt…"))
-                Try
-                    Await Task.Run(Sub() BatchRenameTransaction.Run(renames))
-                Finally
-                    _mainVm.EndPassingBusyOverlay()
-                    _batchRenameRunning = False
-                End Try
+                Await RunRenamesAsync(result.Mappings.Select(Function(m) (Source:=m.SourcePath, Target:=m.TargetPath)).ToList())
 
                 ClearSelection()
                 MoveStackFocusPaths(result.Mappings)

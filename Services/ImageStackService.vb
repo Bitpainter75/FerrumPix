@@ -253,6 +253,15 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Der Name, den die andere Datei eines RAW+JPEG-Paares bekommt, wenn ihre Datei
+        ''' umbenannt wird: der neue Stamm und die eigene Endung, kleingeschrieben wie bei jedem neu
+        ''' vergebenen Namen. Sie bleibt in IHREM Ordner: mit einbezogenen Unterordnern liegen die
+        ''' beiden nicht immer im selben.</summary>
+        Public Shared Function PairTargetFor(partnerPath As String, newPath As String) As String
+            Return IO.Path.Combine(FolderOf(partnerPath),
+                                   IO.Path.GetFileNameWithoutExtension(newPath) & IO.Path.GetExtension(partnerPath).ToLowerInvariant())
+        End Function
+
         ''' <summary>Sagt die Kamera bei beiden Aufnahmen "Einzelbild", sind sie keine Serie, auch
         ''' wenn sie in derselben Sekunde entstanden: zwei schnelle Einzelausloesungen sind zwei
         ''' Motive, die nicht hinter einer Kachel verschwinden sollen. Fehlt die Angabe bei einer

@@ -42,7 +42,8 @@ Namespace ViewModels
         Sub ShowGalleryAtRealFolder()
         ''' <summary>Umbenennen laeuft ueber den Rahmen, weil dort der Dialog sitzt. Der
         ''' Rueckruf bekommt den NEUEN Pfad - der Editor muss sein geoeffnetes Bild nachziehen.</summary>
-        Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing)
+        Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing,
+                              Optional pairPartner As String = Nothing)
 
         Function ShowMessageAsync(titleText As String, messageText As String,
                                   Optional confirmText As String = "OK") As Task

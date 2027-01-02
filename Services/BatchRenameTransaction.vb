@@ -259,15 +259,7 @@ Namespace Services
         ''' den Nutzer. Liest und schreibt Dateien: nicht auf dem Anzeigefaden rufen.</summary>
         Friend Shared Sub Run(renames As IEnumerable(Of (Source As String, Target As String)))
             SyncLock _runGate
-                Dim plan As BatchRenamePlan
-                Try
-                    plan = BatchRenamePlan.Build(renames)
-                Catch ex As BatchRenameConflictException
-                    Throw New IOException(NothingRenamed(ShortList(ex.Lines)), ex)
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("BatchRename.Plan", ex)
-                    Throw New IOException(NothingRenamed(ex.Message), ex)
-                End Try
+                Dim plan = BuildPlan(renames)
                 If plan.Steps.Count = 0 Then Return
 
                 Using PendingFileWriters.Hold()
@@ -298,6 +290,24 @@ Namespace Services
                 End Using
             End SyncLock
         End Sub
+
+        ''' <summary>Wirft mit demselben Text wie <see cref="Run"/>, wenn ein Name schon vergeben ist.
+        ''' Aendert nichts. Fuer Ansichten, die ihr Bild erst freigeben sollen, wenn es auch weitergeht.
+        ''' Liest Ordner: nicht auf dem Anzeigefaden rufen.</summary>
+        Friend Shared Sub Check(renames As IEnumerable(Of (Source As String, Target As String)))
+            BuildPlan(renames)
+        End Sub
+
+        Private Shared Function BuildPlan(renames As IEnumerable(Of (Source As String, Target As String))) As BatchRenamePlan
+            Try
+                Return BatchRenamePlan.Build(renames)
+            Catch ex As BatchRenameConflictException
+                Throw New IOException(NothingRenamed(ShortList(ex.Lines)), ex)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("BatchRename.Plan", ex)
+                Throw New IOException(NothingRenamed(ex.Message), ex)
+            End Try
+        End Function
 
         ''' <summary>Die Dateien, vor und zurueck. Kehrt nur zurueck, wenn alle ihren neuen Namen haben
         ''' und das im Journal steht.</summary>

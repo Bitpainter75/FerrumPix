@@ -70,7 +70,11 @@ Namespace ViewModels
                                Optional afterDelete As Action = Nothing,
                                Optional beforeDelete As Action = Nothing,
                                Optional listFileNames As Boolean = False)
-        Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing)
+        ''' <summary>Fragt den neuen Namen ab und benennt um. <paramref name="pairPartner"/> ist die
+        ''' verborgene Datei eines zugeklappten RAW+JPEG-Paares; sie bekommt denselben Namen, oder es
+        ''' wird keine der beiden umbenannt.</summary>
+        Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing,
+                              Optional pairPartner As String = Nothing)
 
         Sub ReloadThumbnailsForFile(path As String)
         Sub ShowPrintDialog(imagePaths As IEnumerable(Of String),

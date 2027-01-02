@@ -8753,10 +8753,16 @@ Namespace ViewModels
         ''' Bei Dateien (nicht Ordnern) wird nur der Basisname ohne Endung im Eingabefeld angezeigt -
         ''' die Endung wird nach der Eingabe automatisch wieder angehängt, damit sie beim Umbenennen
         ''' nicht versehentlich mit überschrieben/entfernt werden kann.
-        Public Async Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing) Implements IViewerHost.RequestRenamePath, IEditorHost.RequestRenamePath
+        Public Async Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing,
+                                           Optional pairPartner As String = Nothing) Implements IViewerHost.RequestRenamePath, IEditorHost.RequestRenamePath
             If String.IsNullOrEmpty(itemPath) Then Return
             If Not FileOperationPolicy.CanRename(itemPath) Then
                 Await ReportRenameDenialAsync({itemPath})
+                Return
+            End If
+            If pairPartner IsNot Nothing AndAlso Not IO.File.Exists(pairPartner) Then pairPartner = Nothing
+            If pairPartner IsNot Nothing AndAlso Not FileOperationPolicy.CanRename(pairPartner) Then
+                Await ReportRenameDenialAsync({pairPartner})
                 Return
             End If
             If Not (IO.File.Exists(itemPath) OrElse IO.Directory.Exists(itemPath)) Then Return
@@ -8781,6 +8787,12 @@ Namespace ViewModels
                 If String.IsNullOrEmpty(parent) Then Return
                 Dim target = IO.Path.Combine(parent, newName)
                 If CaseOnlyRename.IsTaken(itemPath, target) Then Throw New IOException("Ein Element mit diesem Namen existiert bereits.")
+                If pairPartner IsNot Nothing AndAlso IO.File.Exists(itemPath) Then
+                    Dim renames = Await Task.Run(Function() PairRenames(itemPath, target, pairPartner))
+                    Await Gallery.RenameTogetherAsync(renames)
+                    afterRename?.Invoke(target)
+                    Return
+                End If
                 If IO.File.Exists(itemPath) Then
                     GalleryViewModel.ThrowIfTargetSidecarConflict(itemPath, target, replaceConfirmed:=False)
                     ' LIVE PHOTO: Bild und Film tragen denselben Stamm, daran haengt das Paar. Die
@@ -8848,6 +8860,19 @@ Namespace ViewModels
             End Try
             If errorMessage IsNot Nothing Then Await ShowMessageAsync(LocalizationService.T("Umbenennen fehlgeschlagen"), errorMessage)
         End Sub
+
+        ''' <summary>Was ein RAW+JPEG-Paar beim Umbenennen bewegt: beide Dateien und die Filme ihrer
+        ''' Live Photos. Liest Ordner und im Zweifel Dateien: im Hintergrund rufen.</summary>
+        Private Shared Function PairRenames(itemPath As String, target As String, pairPartner As String) As List(Of (Source As String, Target As String))
+            Dim renames As New List(Of (Source As String, Target As String)) From {
+                (itemPath, target), (pairPartner, ImageStackService.PairTargetFor(pairPartner, target))}
+            For Each pair In renames.ToList()
+                Dim film = LivePhotoService.FindPartnerPath(pair.Source)
+                If film Is Nothing OrElse renames.Any(Function(r) PathIdentity.AreSame(r.Source, film)) Then Continue For
+                renames.Add((film, LivePhotoService.PartnerTargetFor(film, pair.Target)))
+            Next
+            Return renames
+        End Function
 
         ''' Entfernt Zeichen aus einem eingesetzten Platzhalterwert (z.B. Kameramodell), die in
         ''' Dateinamen nicht erlaubt sind - der übrige Wert (Muster, Zähler, etc.) wird bereits
