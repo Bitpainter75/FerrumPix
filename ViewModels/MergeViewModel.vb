@@ -4698,6 +4698,9 @@ Namespace ViewModels
             CancelScheduledPreview()
             _masksEditedSinceCheckpoint = False
             _sliderUndoKey = ""
+            ' Alle Masken kommen gleich aus dem Zwischenstand. Schritte an den Masken davor wuerden sie
+            ' beim Zuruecknehmen durch eine Form ersetzen, die zu diesem Stand nicht gehoert.
+            _maskUndo.Clear()
             ShowCheckpointResult(checkpoint)
             For Each row In Rows
                 row.SetIncludedQuietly(checkpoint.Included.Contains(row.Source.Path))

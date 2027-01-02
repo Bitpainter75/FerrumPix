@@ -173,3 +173,6 @@
 
 - **No selection is left behind after merging or rasterizing.** With the mask of a layer open, merging, rasterizing or
   flattening it left a selection on the picture that limited the next adjustment.
+
+- **Undo after going back to an earlier HDR or focus stacking result leaves its masks alone.** CTRL+Z brought back masks from
+  the work you had just left.
