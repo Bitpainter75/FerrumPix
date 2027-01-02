@@ -156,7 +156,7 @@
 
 - **Ungrouping keeps the mask of the group.** The mask disappeared with the group, and everything it had hidden came back.
   It now moves to the layers that were in the group. A layer that already has a mask keeps both, combined into one. Where
-  layers overlap at a soft edge of the mask, the edge can look slightly different.
+  layers overlap and the mask is only partly opaque, the picture can look slightly different there.
 
 - **An open layer mask no longer turns into a correction layer.** When you deselected the layer or group while its mask was
   open and then switched to an adjustment tool, a correction layer with a second mask appeared. Now the mask is closed,

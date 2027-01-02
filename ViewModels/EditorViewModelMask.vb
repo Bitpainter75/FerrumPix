@@ -2559,8 +2559,9 @@ Namespace ViewModels
         ''' eigene Abschrift (Untergruppen bekommen sie als Ganzes). Wer schon eine Maske traegt, bekommt
         ''' beide malgenommen (MaskForMemberOfDissolvedGroup). Die Gruppenmaske liegt auf der fertigen
         ''' Gruppenebene; an den Ebenen einzeln ergibt sie dasselbe, ausser wo sich Ebenen unter einer
-        ''' Teildeckung ueberlappen: dort scheint die untere etwas durch. An einer weichen Kante ist das
-        ''' gewollt, bei einer im Ganzen halb deckenden Maske nicht. Wo jemand mit dem rechnet, was in der
+        ''' Teildeckung ueberlappen: dort scheint die untere etwas durch, hoechstens mit einem Viertel des
+        ''' Farbabstands. Das ist gewollt, an einer weichen Kante wie unter einer im Ganzen halb deckenden
+        ''' Maske: ohne sie staenden die Ebenen voll da. Wo jemand mit dem rechnet, was in der
         ''' Gruppe darunter liegt, bleibt alles, wie es ist, und die Maske entfaellt mit der Gruppe.</summary>
         Private Function TryHandGroupMaskToMembers(group As AnnotationGroup) As Boolean
             If group Is Nothing OrElse String.IsNullOrEmpty(group.MaskId) Then Return False
@@ -2593,13 +2594,6 @@ Namespace ViewModels
                     If base >= 0 AndAlso tree.Contains(_annotations(base)) Then Return False
                 End If
             Next
-
-            ' Je Ebene ihr Rechteck und ihr Empfaenger: innerhalb einer Untergruppe liegt die Maske
-            ' weiter auf dem Gemisch.
-            Dim areas = tree.Select(Function(a) (Rect:=ComputeSceneDirtyRectFor(a),
-                                                 Owner:=If(members.Contains(a), a.Id,
-                                                           subgroups.First(Function(g) IsGroupInside(a.GroupId, g.Id)).Id))).ToList()
-            If mask.Density < 100.0 AndAlso Not mask.IsDisabled AndAlso Not MaskIsUniformInOverlaps(mask, areas) Then Return False
 
             ' Erst alle Masken bilden, dann zuweisen: laesst sich eine nicht malnehmen, bleibt die ganze
             ' Gruppe, wie sie ist.
@@ -2635,39 +2629,6 @@ Namespace ViewModels
 
         Private Shared Function IsNormalBlendName(name As String) As Boolean
             Return String.Equals(If(name, "Normal").Trim(), "Normal", StringComparison.OrdinalIgnoreCase)
-        End Function
-
-        ''' <summary>Deckt die Maske ueberall, wo sich Bereiche verschiedener Empfaenger ueberlappen, entweder ganz oder
-        ''' gar nicht? Nur dort ist es gleich, ob sie auf dem Gemisch liegt oder auf jeder Ebene.</summary>
-        Private Function MaskIsUniformInOverlaps(mask As ImageMask, areas As IReadOnlyList(Of (Rect As SKRectI, Owner As String))) As Boolean
-            Dim size = GetCurrentScenePixelSize()
-            If size.Width <= 0 OrElse size.Height <= 0 Then Return False
-            Dim coverage As Byte() = Nothing
-            ' Die Szene ist kleiner als das Bild: etwas Rand faengt die Rundung ab.
-            Const Margin = 3
-            For i = 0 To areas.Count - 1
-                For j = i + 1 To areas.Count - 1
-                    If String.Equals(areas(i).Owner, areas(j).Owner, StringComparison.Ordinal) Then Continue For
-                    Dim overlap = SKRectI.Intersect(areas(i).Rect, areas(j).Rect)
-                    If overlap.Width <= 0 OrElse overlap.Height <= 0 Then Continue For
-                    If coverage Is Nothing Then
-                        coverage = ImageProcessor.AnnotationLayerMaskCoverage(mask, GetCurrentAdjustments(forPreview:=True), size.Width, size.Height)
-                        ' Eine Maske ohne lesbare Daten wirkt nicht.
-                        If coverage Is Nothing Then Return True
-                    End If
-                    Dim left = Math.Max(0, overlap.Left - Margin), right = Math.Min(size.Width, overlap.Right + Margin)
-                    Dim top = Math.Max(0, overlap.Top - Margin), bottom = Math.Min(size.Height, overlap.Bottom + Margin)
-                    If left >= right OrElse top >= bottom Then Continue For
-                    Dim first = coverage(top * size.Width + left)
-                    If first <> 0 AndAlso first <> 255 Then Return False
-                    For y = top To bottom - 1
-                        For x = left To right - 1
-                            If coverage(y * size.Width + x) <> first Then Return False
-                        Next
-                    Next
-                Next
-            Next
-            Return True
         End Function
 
         ' --- Regler des Masken-Werkzeugs -------------------------------------------------
