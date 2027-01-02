@@ -315,12 +315,20 @@ Module Program
         End Try
     End Sub
 
+    ''' <summary>So viel Kartenspeicher darf die Oberflaeche fuer Bilder behalten, 512 MB. Die Vorgabe des
+    ''' Toolkits sind 28 MB: ein groesseres Bild wurde beim Zoomen fuer jeden Rahmen neu auf die Karte
+    ''' geladen. Ein Bild braucht samt seinen Verkleinerungen rund 5,3 Byte je Bildpunkt, 512 MB reichen
+    ''' also bis etwa 90 Megapixel. Belegt wird nur, was gezeigt wird. Die Bildbearbeitung auf der Karte
+    ''' hat ihren eigenen Kontext und ist davon nicht beruehrt.</summary>
+    Private Const DisplayGpuCacheBytes As Long = 512L * 1024L * 1024L
+
     Function BuildAvaloniaApp() As AppBuilder
         Dim builder = AppBuilder.Configure(Of App)().
             UsePlatformDetect().
             UseReactiveUI(AddressOf ConfigureReactiveUI).
             LogToTrace().
-            With(New X11PlatformOptions With {.UseDBusMenu = False})
+            With(New X11PlatformOptions With {.UseDBusMenu = False}).
+            With(New SkiaOptions With {.MaxGpuResourceSizeBytes = DisplayGpuCacheBytes})
 
         ' Nur macOS, und nur wenn jemand ausdrücklich einen Weg wählt: die Wahl gilt VOR dem Aufbau
         ' des Toolkits, deshalb steht sie hier und nicht in den Einstellungen. Was sie soll, steht

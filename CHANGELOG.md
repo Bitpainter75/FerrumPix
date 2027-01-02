@@ -12,6 +12,9 @@
 
 ### Fixes
 
+- **Zooming large pictures is smooth.** Pictures from about 24 megapixels on stuttered while you zoomed, because they were
+  sent to the graphics card again and again.
+
 - **The automatic white balance measures the picture.** *Automatic* in the white balance list of the editor now sets the
   same white balance as the *Auto* button and leaves all other sliders alone. Before, it made every picture slightly
   warmer. Edits you already have stay as they are.
