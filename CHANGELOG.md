@@ -161,6 +161,10 @@
 - **The mask of a copy moves with the copy.** When you duplicated or pasted an object or a group, the copy was placed a
   little to the side, but its mask stayed in the old place. Now it covers the same part of the copy as of the original.
 
+- **Copies are always placed the same way.** A single duplicated or pasted object was moved by a fixed distance, far too much
+  in a small picture and hardly visible in a large one. It now moves by 2 % of the picture size, like several objects, and
+  always to the lower right, also when the picture is rotated, mirrored or straightened.
+
 - **Undo leaves no empty correction layer behind.** When you switched from a selection or mask to an adjustment tool, a
   layer appeared, and CTRL+Z left it there empty or even added one. Now only the selection is left, and the layer comes back with
   redo or the next slider you move.
