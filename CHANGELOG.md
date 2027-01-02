@@ -107,3 +107,6 @@
 
 - **DEL closes the open mask of a layer first.** In the mask tool the key deleted the layer together with its mask, and a
   selection stayed on the picture. Now the first press closes the mask and the second deletes the layer, as with a group.
+
+- **Delete objects removes selected correction layers too.** Mask and selection layers that were selected together with
+  objects or in a group stayed behind, and with only such layers selected, just one of them or none was deleted.

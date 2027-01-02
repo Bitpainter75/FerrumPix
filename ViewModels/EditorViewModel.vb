@@ -4028,18 +4028,27 @@ Namespace ViewModels
             RequestOverlayStateNotify()
         End Sub
 
-        ''' <summary>Löscht ALLE markierten Objekte in einem Undo-Schritt (das Kontextmenü bietet das
-        ''' bei einer Mehrfachauswahl statt „Ebene löschen" an).</summary>
+        ''' <summary>Löscht ALLE markierten Ebenen in einem Undo-Schritt, Objekte wie Korrekturebenen (das
+        ''' Kontextmenü bietet das bei einer Mehrfachauswahl statt „Ebene löschen" an).</summary>
         Public Sub DeleteSelectedAnnotations()
-            Dim victims = SelectedAnnotations.ToList()
-            If victims.Count = 0 Then Return
-            If victims.Count = 1 Then
+            Dim indices = SelectedAnnotationIndices()
+            Dim layerIds = SelectedAdjustmentLayers.Select(Function(l) l.Id).ToList()
+            If indices.Count + layerIds.Count = 0 Then Return
+            If indices.Count + layerIds.Count = 1 Then
                 DeleteSelectedAnnotation()
                 Return
             End If
-            ' Nach dem Uebernehmen stehen Kopien in der Liste, siehe CommitObjectAdjustModeAndRefresh.
-            victims = CommitObjectAdjustModeAndRefresh(victims)
+            ' Gehoert die laufende Auswahl einer dieser Korrekturebenen, geht sie mit.
+            Dim ownsSelection = IsSelectionAdjustModeActive() AndAlso layerIds.Contains(_selectionAdjustLayerId)
+            ' Nach dem Uebernehmen stehen Kopien in den Listen, die Plaetze und die Kennungen bleiben.
+            CommitObjectAdjustModeToModel()
+            CommitSelectionAdjustModeToModel()
+            Dim victims = indices.Where(Function(i) i < _annotations.Count).Select(Function(i) _annotations(i)).ToList()
+            Dim layers = _maskedAdjustmentLayers.Where(Function(l) l IsNot Nothing AndAlso layerIds.Contains(l.Id)).ToList()
             CloseOpenMasksOf(victims)
+            For Each layer In layers
+                CloseOpenLayerMask(layer.MaskId)
+            Next
             PushUndo(LocalizationService.T("Objekte gelöscht"))
             ReanchorStackedCorrectionsBeforeRemoval(victims)
             Dim dirty = SKRectI.Empty
@@ -4047,15 +4056,35 @@ Namespace ViewModels
                 dirty = ImageProcessor.UnionRects(dirty, ComputeSceneDirtyRectFor(a))
                 _annotations.Remove(a)
             Next
-            ' Ebenenmasken der entfernten Objekte mitnehmen, sofern sie niemand teilt.
-            For Each a In victims
-                RemoveMaskIfUnreferenced(a.MaskId)
+            For Each layer In layers
+                _maskedAdjustmentLayers.Remove(layer)
+            Next
+            ' Die Masken der entfernten Ebenen mitnehmen, sofern sie niemand teilt.
+            For Each maskId In victims.Select(Function(a) a.MaskId).Concat(layers.Select(Function(l) l.MaskId)).ToList()
+                RemoveMaskIfUnreferenced(maskId)
             Next
             DropOrphanedAnnotationGroups(removeMasks:=True)
+            _selectedMaskedAdjustmentLayerId = ""
+            _extraSelectedAdjustmentLayers.Clear()
+            _selectedLayerRow = Nothing
             SelectedAnnotationIndex = -1
+            If layers.Count > 0 Then
+                If ownsSelection AndAlso _hasActiveSelection Then ClearSelection(captureUndo:=False)
+                RaiseGradientPropertiesChanged()
+                PublishMaskBrushOverlay()
+            End If
             RebuildLayerRows()
+            RaiseLayerPanelSelectionChanged()
+            RaiseMultiSelectionChanged()
             RaiseResetButtonStateChanged()
-            RefreshOverlayAfterAnnotationChange(dirty)
+            If layers.Count > 0 Then
+                _hasChanges = True
+                RefreshSelectionAdjustMode()
+                ' Eine Korrektur wirkt auf die ganze Flaeche, ein Ausschnitt um die Objekte reicht nicht.
+                SchedulePreviewUpdate()
+            Else
+                RefreshOverlayAfterAnnotationChange(dirty)
+            End If
         End Sub
 
         ''' <summary>Dupliziert ALLE markierten Objekte in einem Undo-Schritt; die Kopien sind danach
@@ -4371,7 +4400,7 @@ Namespace ViewModels
         '''    steht VOR der markierten Ebene, und das ist der Punkt - wer eine Ebene markiert und
         '''    darauf eine Auswahl aufzieht, meint mit Entf diese Auswahl und nicht die Ebene.
         ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile), bei
-        '''    mehreren markierten Objekten alle auf einmal, wie "Objekte loeschen" im Menue.
+        '''    mehreren markierten Ebenen alle auf einmal, wie "Objekte loeschen" im Menue.
         '''    Nicht, solange im Maskenwerkzeug die Maske der markierten Gruppe oder eines markierten
         '''    Objekts offen ist: dort meint Entf die Maske, erst der naechste Druck die Ebene.
         ''' 3. Eine Maske ist zwar eine Auswahl, aber keine, deren Inhalt man loescht - sie wird
@@ -4389,7 +4418,7 @@ Namespace ViewModels
                 Return
             ElseIf IsEditingSelectedLayerMask() Then
                 ClearSelection()
-            ElseIf HasMultiAnnotationSelection Then
+            ElseIf IsMultiLayerSelection Then
                 DeleteSelectedAnnotationsCommand.Execute(Nothing)
             ElseIf HasSelectedPanelLayer OrElse HasSelectedAnnotation Then
                 DeleteSelectedAnnotationCommand.Execute(Nothing)
